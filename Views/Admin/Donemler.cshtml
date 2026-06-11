@@ -1,0 +1,150 @@
+@model List<DersMatik.Models.Donem>
+@using DersMatik.Models
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Dönem Yönetimi";
+    ViewData["PageTitle"] = "Dönem Yönetimi";
+}
+
+<div class="ph" style="background:linear-gradient(135deg,#065F46 0%,#047857 100%);color:#fff">
+    <div class="ph-left">
+        <div class="ph-icon" style="background:rgba(255,255,255,0.12)">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="1.5" y="3.5" width="17" height="14" rx="2" stroke="white" stroke-width="1.4"/><line x1="1.5" y1="8.5" x2="18.5" y2="8.5" stroke="white" stroke-width="1.2"/><line x1="6" y1="1.5" x2="6" y2="6" stroke="white" stroke-width="1.4" stroke-linecap="round"/><line x1="14" y1="1.5" x2="14" y2="6" stroke="white" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </div>
+        <div>
+            <div class="ph-title">Dönem Yönetimi</div>
+            <div class="ph-sub">@Model.Count dönem · @Model.Count(d => d.Durum == DonemDurum.Aktif) aktif · @Model.Count(d => d.Durum == DonemDurum.Planlandı) planlama</div>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="border-left:3px solid #059669">
+    <div class="card-hd"><span class="card-ttl">Yeni Dönem Oluştur</span></div>
+    <form method="post" action="@Url.Action("DonemEkle", "Admin")">
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="flbl">Dönem Adı</label>
+                <input class="finput" name="Ad" placeholder="Güz 2025-2026" required />
+            </div>
+            <div class="form-group">
+                <label class="flbl">Akademik Yıl</label>
+                <input class="finput" name="AkademikYil" placeholder="2025-2026" required />
+            </div>
+            <div class="form-group">
+                <label class="flbl">Başlangıç Tarihi</label>
+                <input class="finput" name="BaslangicTarihi" type="date" required />
+            </div>
+            <div class="form-group">
+                <label class="flbl">Bitiş Tarihi</label>
+                <input class="finput" name="BitisTarihi" type="date" required />
+            </div>
+            <div class="form-group">
+                <label class="flbl">Durum</label>
+                <select class="finput" name="Durum">
+                    <option value="1">Planlandı</option>
+                    <option value="0">Aktif</option>
+                    <option value="2">Arşiv</option>
+                </select>
+            </div>
+        </div>
+        <div class="btn-row">
+            <button type="submit" class="btn btn-green">+ Oluştur</button>
+            <button type="reset" class="btn btn-ghost">İptal</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-hd">
+        <span class="card-ttl">Dönem Listesi <span class="ctag ctag-green">@Model.Count dönem</span></span>
+    </div>
+    <table class="tbl">
+        <tr><th>Dönem Adı</th><th>Akademik Yıl</th><th>Başlangıç</th><th>Bitiş</th><th>Durum</th><th>İşlem</th></tr>
+        @foreach (var d in Model)
+        {
+            var durumClass = d.Durum == DonemDurum.Aktif ? "s-ok" : d.Durum == DonemDurum.Planlandı ? "s-warn" : "s-sys";
+            var durumAd = d.Durum == DonemDurum.Aktif ? "Aktif" : d.Durum == DonemDurum.Planlandı ? "Planlama" : "Arşiv";
+            <tr>
+                <td><b style="color:#0B1A3E">@d.Ad</b></td>
+                <td>@d.AkademikYil</td>
+                <td>@d.BaslangicTarihi.ToString("dd.MM.yyyy")</td>
+                <td>@d.BitisTarihi.ToString("dd.MM.yyyy")</td>
+                <td><span class="spill @durumClass">@durumAd</span></td>
+                <td>
+                    <button class="act-btn edit" onclick="openEditModal(@d.Id, '@d.Ad', '@d.AkademikYil', '@d.BaslangicTarihi.ToString("yyyy-MM-dd")', '@d.BitisTarihi.ToString("yyyy-MM-dd")', @((int)d.Durum))">Düzenle</button>
+                    @if (d.Durum != DonemDurum.Aktif)
+                    {
+                        <form method="post" action="@Url.Action("DonemSil", "Admin")" style="display:inline">
+                            <input type="hidden" name="id" value="@d.Id" />
+                            <button type="submit" class="act-btn del" onclick="return confirm('@d.Ad dönemini silmek istediğinize emin misiniz?')">Sil</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="6" style="text-align:center;color:#94A3B8;padding:20px">Dönem bulunmuyor.</td></tr>
+        }
+    </table>
+</div>
+
+<!-- DÜZENLE MODAL -->
+<div class="modal-overlay" id="modal-donem-duzenle">
+    <div class="modal">
+        <div class="modal-hd">
+            <span class="modal-ttl">Dönem Düzenle</span>
+            <span class="modal-close" onclick="closeModal('donem-duzenle')">✕</span>
+        </div>
+        <form method="post" action="@Url.Action("DonemDuzenle", "Admin")">
+            <input type="hidden" id="edit-id" name="Id" />
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="flbl">Dönem Adı</label>
+                    <input class="finput" id="edit-ad" name="Ad" required />
+                </div>
+                <div class="form-group">
+                    <label class="flbl">Akademik Yıl</label>
+                    <input class="finput" id="edit-yil" name="AkademikYil" required />
+                </div>
+                <div class="form-group">
+                    <label class="flbl">Başlangıç</label>
+                    <input class="finput" id="edit-bas" name="BaslangicTarihi" type="date" required />
+                </div>
+                <div class="form-group">
+                    <label class="flbl">Bitiş</label>
+                    <input class="finput" id="edit-bit" name="BitisTarihi" type="date" required />
+                </div>
+                <div class="form-group full">
+                    <label class="flbl">Durum</label>
+                    <select class="finput" id="edit-durum" name="Durum">
+                    <option value="1">Planlandı</option>
+                    <option value="0">Aktif</option>
+                    <option value="2">Arşiv</option>
+                </select>
+            </div>
+            </div>
+            <div class="btn-row">
+                <button type="submit" class="btn btn-slate">Güncelle</button>
+                <button type="button" class="btn btn-ghost" onclick="closeModal('donem-duzenle')">İptal</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openModal(id) { document.getElementById('modal-' + id).classList.add('open'); }
+        function closeModal(id) { document.getElementById('modal-' + id).classList.remove('open'); }
+
+        function openEditModal(id, ad, yil, bas, bit, durum) {
+            document.getElementById('edit-id').value = id;
+            document.getElementById('edit-ad').value = ad;
+            document.getElementById('edit-yil').value = yil;
+            document.getElementById('edit-bas').value = bas;
+            document.getElementById('edit-bit').value = bit;
+            document.getElementById('edit-durum').value = durum;
+            openModal('donem-duzenle');
+        }
+    </script>
+}

@@ -1,0 +1,144 @@
+@model List<DersMatik.Models.Derslik>
+@using DersMatik.Models
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Derslikler";
+    ViewData["PageTitle"] = "Derslikler";
+}
+
+<div class="ph" style="background:linear-gradient(135deg,#1E3A5F 0%,#1E4976 100%);color:#fff">
+    <div class="ph-left">
+        <div class="ph-icon" style="background:rgba(255,255,255,0.12)">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="1" y="3.5" width="18" height="13" rx="2" stroke="white" stroke-width="1.4"/><line x1="10" y1="16.5" x2="10" y2="19" stroke="white" stroke-width="1.4"/><line x1="6" y1="19" x2="14" y2="19" stroke="white" stroke-width="1.4"/></svg>
+        </div>
+        <div>
+            <div class="ph-title">Derslikler</div>
+            <div class="ph-sub">@Model.Count derslik · @Model.Count(d => d.Durum == DerslikDurum.Dolu) dolu · @Model.Count(d => d.Durum == DerslikDurum.Tadilat) tadilat</div>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="border-left:3px solid #2563C4">
+    <div class="card-hd"><span class="card-ttl">Yeni Derslik Ekle</span></div>
+    <form method="post" action="@Url.Action("DerslikEkle", "Admin")">
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="flbl">Derslik Kodu</label>
+                <input class="finput" name="Kod" placeholder="D-301" required />
+            </div>
+            <div class="form-group">
+                <label class="flbl">Kapasite</label>
+                <input class="finput" name="Kapasite" type="number" placeholder="60" required />
+            </div>
+            <div class="form-group">
+                <label class="flbl">Bina / Blok</label>
+                <input class="finput" name="Bina" placeholder="A Blok" />
+            </div>
+            <div class="form-group">
+                <label class="flbl">Tür</label>
+                <select class="finput" name="Tur">
+                    <option value="0">Teorik</option>
+                    <option value="1">Laboratuvar</option>
+                    <option value="2">Amfi</option>
+                </select>
+            </div>
+        </div>
+        <div class="btn-row">
+            <button type="submit" class="btn btn-blue">+ Ekle</button>
+            <button type="reset" class="btn btn-ghost">İptal</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-hd">
+        <span class="card-ttl">Derslik Listesi <span class="ctag ctag-blue">@Model.Count derslik</span></span>
+    </div>
+    <table class="tbl">
+        <tr><th>Kod</th><th>Tür</th><th>Kapasite</th><th>Bina</th><th>Durum</th><th>İşlem</th></tr>
+        @foreach (var d in Model)
+        {
+            var durumClass = d.Durum == DerslikDurum.Uygun ? "s-ok" : d.Durum == DerslikDurum.Tadilat ? "s-warn" : "s-full";
+            var durumAd = d.Durum == DerslikDurum.Uygun ? "Uygun" : d.Durum == DerslikDurum.Tadilat ? "Tadilat" : "Dolu";
+            var turAd = d.Tur == DerslikTur.Teorik ? "Teorik" : d.Tur == DerslikTur.Laboratuvar ? "Laboratuvar" : "Amfi";
+            <tr>
+                <td><b style="color:#0B1A3E">@d.Kod</b></td>
+                <td>@turAd</td>
+                <td>@d.Kapasite</td>
+                <td>@(d.Bina ?? "—")</td>
+                <td><span class="spill @durumClass">@durumAd</span></td>
+                <td>
+                    <button class="act-btn edit" onclick="openEditModal(@d.Id, '@d.Kod', @d.Kapasite, '@(d.Bina ?? "")', @((int)d.Tur), @((int)d.Durum))">Düzenle</button>
+                    <form method="post" action="@Url.Action("DerslikSil", "Admin")" style="display:inline">
+                        <input type="hidden" name="id" value="@d.Id" />
+                        <button type="submit" class="act-btn del" onclick="return confirm('@d.Kod dersliğini silmek istediğinize emin misiniz?')">Sil</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </table>
+</div>
+
+<!-- DÜZENLE MODAL -->
+<div class="modal-overlay" id="modal-derslik-duzenle">
+    <div class="modal" style="max-width:400px">
+        <div class="modal-hd">
+            <span class="modal-ttl">Derslik Düzenle</span>
+            <span class="modal-close" onclick="closeModal('derslik-duzenle')">✕</span>
+        </div>
+        <form method="post" action="@Url.Action("DerslikDuzenle", "Admin")">
+            <input type="hidden" id="edit-id" name="Id" />
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="flbl">Derslik Kodu</label>
+                    <input class="finput" id="edit-kod" name="Kod" required />
+                </div>
+                <div class="form-group">
+                    <label class="flbl">Kapasite</label>
+                    <input class="finput" id="edit-kap" name="Kapasite" type="number" />
+                </div>
+                <div class="form-group">
+                    <label class="flbl">Bina</label>
+                    <input class="finput" id="edit-bina" name="Bina" />
+                </div>
+                <div class="form-group">
+                    <label class="flbl">Tür</label>
+                    <select class="finput" id="edit-tur" name="Tur">
+                        <option value="0">Teorik</option>
+                        <option value="1">Laboratuvar</option>
+                        <option value="2">Amfi</option>
+                    </select>
+                </div>
+                <div class="form-group full">
+                    <label class="flbl">Durum</label>
+                    <select class="finput" id="edit-durum" name="Durum">
+                        <option value="0">Uygun</option>
+                        <option value="1">Dolu</option>
+                        <option value="2">Tadilat</option>
+                    </select>
+                </div>
+            </div>
+            <div class="btn-row">
+                <button type="submit" class="btn btn-slate">Güncelle</button>
+                <button type="button" class="btn btn-ghost" onclick="closeModal('derslik-duzenle')">İptal</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openModal(id) { document.getElementById('modal-' + id).classList.add('open'); }
+        function closeModal(id) { document.getElementById('modal-' + id).classList.remove('open'); }
+
+        function openEditModal(id, kod, kap, bina, tur, durum) {
+            document.getElementById('edit-id').value = id;
+            document.getElementById('edit-kod').value = kod;
+            document.getElementById('edit-kap').value = kap;
+            document.getElementById('edit-bina').value = bina;
+            document.getElementById('edit-tur').value = tur;
+            document.getElementById('edit-durum').value = durum;
+            openModal('derslik-duzenle');
+        }
+    </script>
+}

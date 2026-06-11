@@ -1,0 +1,183 @@
+@model IEnumerable<DersMatik.Models.DersSaati>
+@{
+    Layout = "~/Views/Shared/_OgrenciLayout.cshtml";
+    ViewData["Title"] = "Ders Programı";
+    ViewData["PageTitle"] = "Haftalık Bölüm Programı";
+    
+    var saatler = new[] { "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00" };
+    var gunler = new[] { DersMatik.Models.Gun.Pazartesi, DersMatik.Models.Gun.Salı, DersMatik.Models.Gun.Çarşamba, DersMatik.Models.Gun.Perşembe, DersMatik.Models.Gun.Cuma };
+}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+    .ogr-program-card {
+        border: 1px solid var(--line) !important;
+        background: var(--surface) !important;
+        box-shadow: var(--shadow-panel);
+    }
+
+    .ogr-program-card .card-ttl,
+    .ogr-program-card h4 {
+        color: var(--text) !important;
+    }
+
+    .ogr-program-card .sched-tbl {
+        background: transparent !important;
+    }
+
+    .ogr-program-card .sched-tbl td,
+    .ogr-program-card .sched-tbl th {
+        border-color: var(--line) !important;
+    }
+
+    .ogr-program-card .sched-tbl td[style*="background:#fafafa"] {
+        background: color-mix(in srgb, var(--surface-soft) 82%, transparent) !important;
+    }
+
+    .ogr-program-card .sched-tbl td[style*="border:1px solid #e2e8f0"] {
+        border-color: var(--line) !important;
+    }
+
+    .ogr-program-card .sched-tbl td.text-muted {
+        color: var(--text-muted) !important;
+        background: color-mix(in srgb, var(--surface-soft) 92%, transparent) !important;
+    }
+
+    .ogr-program-card div[style*="background:#eff6ff"] {
+        background: linear-gradient(180deg, color-mix(in srgb, var(--primary-soft) 88%, var(--surface-strong)) 0%, color-mix(in srgb, var(--primary-soft) 55%, var(--surface-soft)) 100%) !important;
+        border-left-color: var(--primary) !important;
+    }
+
+    .ogr-program-card div[style*="background:#f8fafc"] {
+        background: color-mix(in srgb, var(--surface-soft) 92%, transparent) !important;
+        border-top-color: color-mix(in srgb, var(--primary) 30%, var(--line)) !important;
+    }
+
+    .ogr-program-card div[style*="color:#1e40af"] {
+        color: color-mix(in srgb, var(--primary) 80%, var(--text)) !important;
+    }
+
+    .ogr-program-card div[style*="color:#64748b"],
+    .ogr-program-card div[style*="color:#475569"] {
+        color: var(--text-soft) !important;
+    }
+
+    body[data-theme="dark"] .ogr-program-card {
+        background: linear-gradient(180deg, rgba(12, 23, 43, 0.98), rgba(10, 20, 37, 0.98)) !important;
+        border-color: rgba(96, 165, 250, 0.12) !important;
+    }
+
+    body[data-theme="dark"] .ogr-program-card .sched-tbl td,
+    body[data-theme="dark"] .ogr-program-card .sched-tbl th {
+        border-color: rgba(96, 165, 250, 0.12) !important;
+    }
+
+    body[data-theme="dark"] .ogr-program-card .sched-tbl td[style*="background:#fafafa"] {
+        background: rgba(16, 31, 57, 0.72) !important;
+    }
+
+    body[data-theme="dark"] .ogr-program-card .sched-tbl td.text-muted {
+        background: rgba(16, 31, 57, 0.92) !important;
+        color: #b7cae5 !important;
+    }
+
+    body[data-theme="dark"] .ogr-program-card div[style*="background:#eff6ff"] {
+        background: linear-gradient(180deg, rgba(28, 56, 104, 0.95), rgba(24, 44, 80, 0.95)) !important;
+    }
+
+    body[data-theme="dark"] .ogr-program-card div[style*="background:#f8fafc"] {
+        background: rgba(16, 31, 57, 0.92) !important;
+    }
+
+    body[data-theme="dark"] .ogr-program-card div[style*="color:#1e40af"] {
+        color: #d8e7ff !important;
+    }
+
+    body[data-theme="dark"] .ogr-program-card div[style*="color:#64748b"],
+    body[data-theme="dark"] .ogr-program-card div[style*="color:#475569"],
+    body[data-theme="dark"] .ogr-program-card div[style*="font-size:10px; color:#64748b"] {
+        color: #b7cae5 !important;
+    }
+</style>
+
+<div class="card border-0 shadow-sm mb-4 ogr-program-card">
+    <div class="card-hd border-bottom pb-3 mb-0 d-flex justify-content-between align-items-center">
+        <div>
+            <span class="card-ttl" style="font-size: 14px;">@(ViewBag.AktifDonemAd) - Sınıf Programı</span>
+            <div style="font-size:10px; color:#64748b; margin-top:2px;">@ViewBag.Kullanici?.Bolum?.Ad</div>
+        </div>
+        
+        <button onclick="indirPDF()" class="btn btn-blue" style="font-size:11px; padding:6px 12px; display:flex; align-items:center; gap:6px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            PDF Olarak İndir
+        </button>
+    </div>
+    
+    <div class="sched-wrap pt-2" id="pdfAlani">
+        <div style="text-align:center; display:none; padding-bottom:15px;" id="pdfBaslik">
+            <h4>@ViewBag.Kullanici?.Bolum?.Ad - @ViewBag.AktifDonemAd</h4>
+        </div>
+        <table class="sched-tbl w-100" style="background:#fff;">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">SAAT</th>
+                    @foreach (var gun in gunler)
+                    {
+                        <th style="width: 18%;">@gun.ToString()</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var saatStr in saatler)
+                {
+                    var mevcutSaat = TimeSpan.Parse(saatStr + ":00");
+                    <tr>
+                        <td class="text-muted fw-medium" style="border:1px solid #e2e8f0;">@saatStr</td>
+                        @foreach (var gun in gunler)
+                        {
+                            var hucreDersi = Model.FirstOrDefault(d => d.Gun == gun && d.BaslangicSaati <= mevcutSaat && mevcutSaat < d.BaslangicSaati.Add(TimeSpan.FromHours(d.SureSaat)));
+                            
+                            if (hucreDersi != null)
+                            {
+                                bool ilkSaatMi = hucreDersi.BaslangicSaati == mevcutSaat;
+                                <td style="padding: 4px; border:1px solid #e2e8f0;">
+                                    <div style="background:#eff6ff; border-left:3px solid #3b82f6; border-radius:4px; padding:6px; @(ilkSaatMi ? "" : "border-top:1px dashed #bfdbfe; background:#f8fafc;")">
+                                        <div style="font-size:10.5px; font-weight:600; color:#1e40af;">@hucreDersi.Ders?.Kod - @hucreDersi.Ders?.Ad</div>
+                                        <div style="font-size:9px; color:#64748b; margin-top:2px;">📍 @hucreDersi.Derslik?.Kod</div>
+                                        <div style="font-size:9px; color:#475569; font-style:italic;">👤 @hucreDersi.OgretimElemani?.AdSoyad</div>
+                                    </div>
+                                </td>
+                            }
+                            else
+                            {
+                                <td style="border:1px solid #e2e8f0; background:#fafafa;"></td>
+                            }
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function indirPDF() {
+        var element = document.getElementById('pdfAlani');
+        document.getElementById('pdfBaslik').style.display = 'block'; // PDF'de başlık görünsün
+            
+        var opt = {
+        margin:       0.5,
+        filename:     'DersProgrami.pdf',
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2 },
+        jsPDF:        { unit: 'in', format: 'a4', orientation: 'landscape' }
+        };
+
+        html2pdf().set(opt).from(element).save().then(function() {
+        document.getElementById('pdfBaslik').style.display = 'none'; // İndirme bitince başlığı tekrar gizle
+        });
+        }
+    </script>
+}

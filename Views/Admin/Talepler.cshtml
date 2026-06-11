@@ -1,0 +1,113 @@
+@model DersMatik.ViewModels.TaleplerViewModel
+@using DersMatik.Models
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Talepler";
+    ViewData["PageTitle"] = "Talepler";
+}
+
+<div class="ph" style="background:linear-gradient(135deg,#78350F 0%,#92400E 100%);color:#fff">
+    <div class="ph-left">
+        <div class="ph-icon" style="background:rgba(255,255,255,0.12)">
+            <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="white" stroke-width="1.4"/><line x1="10" y1="6" x2="10" y2="11" stroke="white" stroke-width="1.6" stroke-linecap="round"/><circle cx="10" cy="14" r="1.1" fill="white"/></svg>
+        </div>
+        <div>
+            <div class="ph-title">Talepler</div>
+            <div class="ph-sub">@Model.BekleyenTalepler.Count bekliyor · @Model.ReddedilenTalepler.Count otomatik reddedildi</div>
+        </div>
+    </div>
+    <div class="ph-actions">
+        @if (Model.BekleyenTalepler.Any())
+        {
+            <form method="post" action="@Url.Action("TumunuOnayla", "Admin")">
+                <button type="submit" class="btn" style="background:rgba(255,255,255,0.15);color:#fff;border:0.5px solid rgba(255,255,255,0.2)" onclick="return confirm('Tüm bekleyen talepler onaylanacak. Emin misiniz?')">Tümünü Onayla</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="card" style="border-left:3px solid #F59E0B">
+    <div class="card-hd">
+        <span class="card-ttl">Bekleyen Talepler <span class="ctag ctag-amber">@Model.BekleyenTalepler.Count bekliyor</span></span>
+    </div>
+    <table class="tbl">
+        <tr><th>Öğretim El.</th><th>Ders</th><th>Talep</th><th>Tarih</th><th>Durum</th><th>İşlem</th></tr>
+        @foreach (var t in Model.BekleyenTalepler)
+        {
+            <tr>
+                <td>@t.Kullanici?.AdSoyad</td>
+                <td><b style="color:#0B1A3E">@t.Ders?.Kod</b></td>
+                <td>@t.Aciklama</td>
+                <td>@t.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                <td><span class="spill s-warn">Bekliyor</span></td>
+                <td>
+                    <form method="post" action="@Url.Action("TalepOnayla", "Admin")" style="display:inline">
+                        <input type="hidden" name="id" value="@t.Id" />
+                        <button type="submit" class="bok">Onayla</button>
+                    </form>
+                    <button class="bred" style="margin-left:4px" onclick="openRedModal(@t.Id)">Red</button>
+                </td>
+            </tr>
+        }
+        @if (!Model.BekleyenTalepler.Any())
+        {
+            <tr><td colspan="6" style="text-align:center;color:#94A3B8;padding:20px">Bekleyen talep bulunmuyor.</td></tr>
+        }
+    </table>
+</div>
+
+<div class="card" style="border-left:3px solid #DC2626">
+    <div class="card-hd">
+        <span class="card-ttl">Sistem Tarafından Reddedilenler <span class="ctag ctag-red">Otomatik Red</span></span>
+    </div>
+    <table class="tbl">
+        <tr><th>Öğretim El.</th><th>Ders</th><th>Talep</th><th>Red Nedeni</th><th>Tarih</th></tr>
+        @foreach (var t in Model.ReddedilenTalepler)
+        {
+            <tr>
+                <td>@t.Kullanici?.AdSoyad</td>
+                <td><b style="color:#0B1A3E">@t.Ders?.Kod</b></td>
+                <td>@t.Aciklama</td>
+                <td>@t.RedNedeni</td>
+                <td>@t.IslemTarihi?.ToString("dd.MM.yyyy HH:mm")</td>
+            </tr>
+        }
+        @if (!Model.ReddedilenTalepler.Any())
+        {
+            <tr><td colspan="5" style="text-align:center;color:#94A3B8;padding:20px">Reddedilen talep bulunmuyor.</td></tr>
+        }
+    </table>
+</div>
+
+<!-- RED MODAL -->
+<div class="modal-overlay" id="modal-red">
+    <div class="modal" style="max-width:380px">
+        <div class="modal-hd">
+            <span class="modal-ttl">Talebi Reddet</span>
+            <span class="modal-close" onclick="closeModal('red')">✕</span>
+        </div>
+        <form method="post" action="@Url.Action("TalepReddet", "Admin")">
+            <input type="hidden" id="red-talep-id" name="id" />
+            <div class="form-group" style="margin-bottom:14px">
+                <label class="flbl">Red Nedeni</label>
+                <textarea class="finput" name="redNedeni" rows="3" placeholder="Red nedenini açıklayın..." style="margin-top:4px" required></textarea>
+            </div>
+            <div class="btn-row">
+                <button type="submit" class="btn btn-red">Reddet</button>
+                <button type="button" class="btn btn-ghost" onclick="closeModal('red')">İptal</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openModal(id) { document.getElementById('modal-' + id).classList.add('open'); }
+        function closeModal(id) { document.getElementById('modal-' + id).classList.remove('open'); }
+
+        function openRedModal(talepId) {
+            document.getElementById('red-talep-id').value = talepId;
+            openModal('red');
+        }
+    </script>
+}

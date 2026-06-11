@@ -1,0 +1,1275 @@
+@model DersMatik.ViewModels.DersProgramiViewModel
+@using DersMatik.Models
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Ders Programi";
+    ViewData["PageTitle"] = "Ders Programi";
+    ViewBag.AktifDonemAd = Model.AktifDonem?.Ad ?? "Aktif Donem Yok";
+
+    var saatler = new[] { 8, 9, 10, 11, 12, 13, 14, 15, 16 };
+    var gunler = Enum.GetValues(typeof(Gun)).Cast<Gun>().OrderBy(g => (int)g).ToArray();
+    var filtreliDersler = Model.Dersler.AsEnumerable();
+    var secilenFakulte = Model.Fakulteler.FirstOrDefault(f => f.Id == Model.SecilenFakulteId);
+    var secilenBolum = Model.Fakulteler.SelectMany(f => f.Bolumler).FirstOrDefault(b => b.Id == Model.SecilenBolumId);
+    var secilenSube = secilenBolum?.Subeler.FirstOrDefault(s => s.Id == Model.SecilenSubeId);
+    if (Model.SecilenBolumId.HasValue)
+    {
+        filtreliDersler = filtreliDersler.Where(d => d.BolumId == Model.SecilenBolumId || d.BolumId == null);
+    }
+    else if (Model.SecilenFakulteId.HasValue)
+    {
+        filtreliDersler = filtreliDersler.Where(d => d.BolumId == null || d.Bolum?.FakulteId == Model.SecilenFakulteId);
+    }
+    filtreliDersler = filtreliDersler.OrderBy(d => d.Kod).ToList();
+}
+
+<style>
+    .planner-shell {
+        display: grid;
+        grid-template-columns: 320px minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+    }
+
+    .planner-sidebar,
+    .planner-main {
+        min-width: 0;
+    }
+
+    .planner-panel {
+        background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+        border: 1px solid #dbe7f5;
+        border-radius: 18px;
+        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.06);
+    }
+
+    .planner-panel-inner {
+        padding: 18px;
+    }
+
+    .planner-kicker {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: #2563eb;
+        margin-bottom: 8px;
+    }
+
+    .planner-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 8px;
+    }
+
+    .planner-subtitle {
+        font-size: 12px;
+        line-height: 1.6;
+        color: #475569;
+        margin-bottom: 16px;
+    }
+
+    .planner-search {
+        width: 100%;
+        border: 1px solid #dbe7f5;
+        border-radius: 12px;
+        padding: 11px 13px;
+        font-size: 12px;
+        margin-bottom: 14px;
+        background: #fff;
+    }
+
+    .source-note {
+        margin-bottom: 14px;
+        border-radius: 14px;
+        border: 1px solid #dbe7f5;
+        background: #f8fbff;
+        padding: 12px 13px;
+        color: #475569;
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+    .source-note strong {
+        color: #0f172a;
+    }
+
+    .draggable-course-list {
+        display: grid;
+        gap: 10px;
+        max-height: 720px;
+        overflow: auto;
+        padding-right: 4px;
+    }
+
+    .draggable-course {
+        background: #fff;
+        border: 1px solid #dbe7f5;
+        border-left: 4px solid #2563eb;
+        border-radius: 14px;
+        padding: 12px 13px;
+        display: grid;
+        gap: 8px;
+        cursor: grab;
+        transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+    }
+
+    .draggable-course:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 20px rgba(37, 99, 235, 0.08);
+        border-color: #bfdbfe;
+    }
+
+    .draggable-course:active {
+        cursor: grabbing;
+        transform: scale(.985);
+    }
+
+    .course-topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .course-code {
+        font-size: 13px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .course-hour-badge {
+        background: #eff6ff;
+        color: #1d4ed8;
+        border-radius: 999px;
+        font-size: 10px;
+        padding: 4px 8px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .course-name {
+        font-size: 12px;
+        font-weight: 600;
+        color: #334155;
+    }
+
+    .course-meta {
+        font-size: 11px;
+        color: #64748b;
+        line-height: 1.5;
+    }
+
+    .course-meta strong {
+        color: #0f172a;
+    }
+
+    .planner-table-card {
+        background: #fff;
+        border: 1px solid #dbe7f5;
+        border-radius: 18px;
+        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.06);
+        overflow: hidden;
+    }
+
+    .planner-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 18px;
+        border-bottom: 1px solid #e2e8f0;
+        background: linear-gradient(180deg, #fcfdff 0%, #f8fbff 100%);
+    }
+
+    .planner-toolbar-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .planner-toolbar-subtitle {
+        font-size: 11px;
+        color: #64748b;
+        margin-top: 3px;
+    }
+
+    .planner-toolbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .quick-hint {
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        color: #1d4ed8;
+        border-radius: 999px;
+        padding: 5px 10px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .print-only {
+        display: none;
+    }
+
+    .filter-card {
+        margin-bottom: 16px;
+    }
+
+    .sched-wrap {
+        overflow: auto;
+        padding: 0 14px 14px;
+    }
+
+    .sched-tbl {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 6px;
+        min-width: 920px;
+    }
+
+    .sched-tbl th {
+        font-size: 11px;
+        font-weight: 700;
+        color: #475569;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        text-align: center;
+        padding: 10px 8px;
+    }
+
+    .sched-tbl td {
+        vertical-align: top;
+    }
+
+    .hour-cell {
+        width: 82px;
+        min-width: 82px;
+        text-align: center;
+        color: #475569;
+        font-size: 11px;
+        font-weight: 700;
+        background: #f8fafc;
+        border-radius: 14px;
+        border: 1px solid #e2e8f0;
+        padding: 14px 8px;
+    }
+
+    .schedule-drop-zone {
+        min-height: 92px;
+        border: 1.5px dashed #cbd5e1;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        border-radius: 16px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        color: #94a3b8;
+        transition: all .18s ease;
+    }
+
+    .schedule-drop-zone.dragover {
+        border-color: #2563eb;
+        background: #eff6ff;
+        color: #2563eb;
+        transform: translateY(-1px);
+    }
+
+    .schedule-drop-zone strong {
+        font-size: 22px;
+        line-height: 1;
+    }
+
+    .schedule-drop-zone span {
+        font-size: 11px;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .schedule-lesson-card {
+        min-height: 92px;
+        border-radius: 16px;
+        padding: 11px 12px;
+        display: grid;
+        gap: 6px;
+        border: 1px solid #dbe7f5;
+        background: #f8fafc;
+    }
+
+    .schedule-lesson-card.active {
+        background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+        border-color: #bfdbfe;
+    }
+
+    .schedule-lesson-card.waiting {
+        background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%);
+        border-color: #fed7aa;
+    }
+
+    .lesson-code-row {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .lesson-code {
+        font-size: 12px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .lesson-slot {
+        font-size: 10px;
+        font-weight: 700;
+        color: #475569;
+        white-space: nowrap;
+    }
+
+    .lesson-meta {
+        font-size: 11px;
+        color: #334155;
+        line-height: 1.5;
+    }
+
+    .lesson-room {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(255, 255, 255, 0.65);
+        border-radius: 999px;
+        padding: 4px 8px;
+        width: fit-content;
+        font-size: 10px;
+        font-weight: 700;
+        color: #1e3a8a;
+    }
+
+    .drop-context {
+        display: none;
+        margin-bottom: 14px;
+        border-radius: 12px;
+        border: 1px solid #bfdbfe;
+        background: #eff6ff;
+        color: #1d4ed8;
+        padding: 11px 13px;
+        font-size: 12px;
+        line-height: 1.55;
+    }
+
+    .drop-context.open {
+        display: block;
+    }
+
+    .empty-state {
+        border: 1px dashed #cbd5e1;
+        border-radius: 14px;
+        background: #fff;
+        padding: 18px 14px;
+        text-align: center;
+        color: #64748b;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .print-sheet {
+        display: none;
+    }
+
+    .print-sheet-inner {
+        background: #fff;
+        color: #0f172a;
+        padding: 14px 16px;
+        font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    .print-head {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .print-title {
+        font-size: 20px;
+        font-weight: 800;
+        color: #0b1a3e;
+        margin-bottom: 2px;
+    }
+
+    .print-subtitle {
+        font-size: 11px;
+        color: #475569;
+    }
+
+    .print-meta {
+        display: grid;
+        gap: 4px;
+        min-width: 210px;
+        padding: 10px 12px;
+        border: 1px solid #dbe7f5;
+        border-radius: 12px;
+        background: #f8fbff;
+        font-size: 10px;
+        color: #334155;
+    }
+
+    .print-meta strong {
+        color: #0f172a;
+    }
+
+    .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    .print-table th,
+    .print-table td {
+        border: 1px solid #cbd5e1;
+        padding: 6px 5px;
+        vertical-align: top;
+    }
+
+    .print-table th {
+        background: #eaf1ff;
+        color: #0b1a3e;
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        text-align: center;
+    }
+
+    .print-hour {
+        width: 70px;
+        background: #f8fafc;
+        color: #334155;
+        font-size: 9px;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .print-lesson {
+        min-height: 56px;
+        background: #eff6ff;
+    }
+
+    .print-lesson.pending {
+        background: #fff7ed;
+    }
+
+    .print-lesson-code {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 10px;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 4px;
+    }
+
+    .print-lesson-slot {
+        font-size: 9px;
+        color: #475569;
+        white-space: nowrap;
+    }
+
+    .print-lesson-body {
+        font-size: 9px;
+        line-height: 1.35;
+        color: #334155;
+    }
+
+    .print-room {
+        margin-top: 4px;
+        font-size: 9px;
+        font-weight: 700;
+        color: #1e3a8a;
+    }
+
+    .print-empty {
+        background: #ffffff;
+    }
+
+    @@media print {
+        body {
+            background: #fff !important;
+        }
+
+        .planner-shell,
+        .planner-sidebar,
+        .filter-card,
+        .ph-actions,
+        .planner-toolbar-actions,
+        .modal-overlay,
+        .topbar,
+        .sidebar,
+        .ph {
+            display: none !important;
+        }
+
+        .print-sheet {
+            display: block;
+        }
+
+        .print-sheet-inner {
+            padding: 0;
+        }
+
+        @@page {
+            size: landscape;
+            margin: 10mm;
+        }
+    }
+
+    @@media (max-width: 1180px) {
+        .planner-shell {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .planner-panel,
+    .planner-table-card {
+        background: var(--surface);
+        border-color: var(--line);
+        box-shadow: var(--shadow-panel);
+    }
+
+    .planner-kicker {
+        color: var(--primary);
+    }
+
+    .planner-title,
+    .planner-toolbar-title,
+    .course-code,
+    .course-meta strong,
+    .lesson-code,
+    .print-title,
+    .print-meta strong {
+        color: var(--text);
+    }
+
+    .planner-subtitle,
+    .course-name,
+    .course-meta,
+    .source-note,
+    .planner-toolbar-subtitle,
+    .lesson-meta,
+    .lesson-slot,
+    .print-subtitle,
+    .print-meta,
+    .print-lesson-slot,
+    .print-lesson-body {
+        color: var(--text-soft);
+    }
+
+    .planner-search,
+    .source-note,
+    .draggable-course,
+    .hour-cell,
+    .schedule-drop-zone,
+    .schedule-lesson-card,
+    .empty-state {
+        background: var(--surface-strong);
+        border-color: var(--line);
+    }
+
+    .planner-search {
+        color: var(--text);
+    }
+
+    .planner-toolbar,
+    .filter-card .fchain {
+        background: var(--surface-soft);
+        border-color: var(--line);
+    }
+
+    .quick-hint,
+    .course-hour-badge,
+    .drop-context {
+        background: var(--primary-soft);
+        border-color: color-mix(in srgb, var(--primary) 18%, var(--line));
+        color: var(--primary);
+    }
+
+    .schedule-drop-zone {
+        color: var(--text-muted);
+    }
+
+    .schedule-drop-zone.dragover {
+        background: color-mix(in srgb, var(--primary-soft) 92%, var(--surface-strong));
+        color: var(--primary);
+        border-color: color-mix(in srgb, var(--primary) 35%, var(--line));
+    }
+
+    .schedule-lesson-card.active {
+        background: linear-gradient(180deg, color-mix(in srgb, var(--primary-soft) 90%, var(--surface-strong)) 0%, color-mix(in srgb, var(--primary-soft) 72%, var(--surface-soft)) 100%);
+        border-color: color-mix(in srgb, var(--primary) 20%, var(--line));
+    }
+
+    .lesson-room {
+        background: color-mix(in srgb, var(--surface-soft) 92%, transparent);
+        color: var(--primary);
+    }
+
+    body[data-theme="dark"] .planner-panel,
+    body[data-theme="dark"] .planner-table-card,
+    body[data-theme="dark"] .filter-card,
+    body[data-theme="dark"] .filter-card .fchain {
+        background: linear-gradient(180deg, rgba(11, 23, 43, 0.98), rgba(10, 19, 35, 0.98)) !important;
+    }
+
+    body[data-theme="dark"] .planner-search,
+    body[data-theme="dark"] .source-note,
+    body[data-theme="dark"] .draggable-course,
+    body[data-theme="dark"] .hour-cell,
+    body[data-theme="dark"] .schedule-drop-zone,
+    body[data-theme="dark"] .schedule-lesson-card,
+    body[data-theme="dark"] .empty-state {
+        background: rgba(16, 31, 57, 0.96) !important;
+        color: #d9e7fa !important;
+    }
+
+    body[data-theme="dark"] .planner-search {
+        color: #e7eefc !important;
+    }
+
+    body[data-theme="dark"] .planner-title,
+    body[data-theme="dark"] .course-code,
+    body[data-theme="dark"] .course-meta strong {
+        color: #eef4ff !important;
+    }
+
+    body[data-theme="dark"] .course-name,
+    body[data-theme="dark"] .course-meta,
+    body[data-theme="dark"] .source-note,
+    body[data-theme="dark"] .planner-subtitle,
+    body[data-theme="dark"] .lesson-meta,
+    body[data-theme="dark"] .lesson-slot,
+    body[data-theme="dark"] .hour-cell {
+        color: #b7cae5 !important;
+    }
+</style>
+
+<div class="ph" style="background:linear-gradient(135deg,#0B1A3E 0%,#1E3A7A 100%);color:#fff">
+    <div class="ph-left">
+        <div class="ph-icon" style="background:rgba(255,255,255,0.12)">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="1.5" y="2.5" width="17" height="15" rx="2" stroke="white" stroke-width="1.4"/><line x1="1.5" y1="7.5" x2="18.5" y2="7.5" stroke="white" stroke-width="1.2"/><line x1="6" y1="2.5" x2="6" y2="7.5" stroke="white" stroke-width="1.2"/><line x1="11" y1="2.5" x2="11" y2="7.5" stroke="white" stroke-width="1.2"/></svg>
+        </div>
+        <div>
+            <div class="ph-title">Ders Programi</div>
+            <div class="ph-sub">@(Model.AktifDonem?.Ad ?? "Donem secilmedi") · @Model.DersSaatleri.Count aktif ders saati</div>
+        </div>
+    </div>
+    <div class="ph-actions">
+        <button class="btn" style="background:rgba(255,255,255,0.15);color:#fff;border:0.5px solid rgba(255,255,255,0.2)" onclick="openModal('prog-ekle')">+ Ekle</button>
+        <button class="btn" style="background:rgba(255,255,255,0.15);color:#fff;border:0.5px solid rgba(255,255,255,0.2)" onclick="openModal('prog-duzenle')">Sec / Sil</button>
+        <button class="btn" style="background:rgba(220,38,38,0.3);color:#FCA5A5;border:0.5px solid rgba(220,38,38,0.4)" onclick="openModal('prog-sil')">Hizli Sil</button>
+    </div>
+</div>
+
+<div class="planner-shell">
+    <aside class="planner-sidebar">
+        <div class="planner-panel">
+            <div class="planner-panel-inner">
+                <div class="planner-kicker">Hizli Planlama</div>
+                <div class="planner-title">Dersleri surukleyip birakin</div>
+                <div class="planner-subtitle">
+                    Soldaki derslerden birini tutup tablodaki bos bir saate birakin.
+                    Sistem yine mevcut cakisma kontrollerini kullanacak; siz sadece planlamayi daha hizli yapmis olacaksiniz.
+                </div>
+
+                <div class="source-note">
+                    <strong>Soldaki dersler nereden geliyor?</strong><br />
+                    Bu liste, <strong>Ders Yonetimi</strong> modülündeki pasif olmayan derslerden geliyor.
+                    Fakulte veya bolum filtresi secildiginde bu havuz da ona gore daralir.
+                    Sube filtresi ise su an sadece tabloyu etkiler; cunku sube bilgisi ders kaydinda degil, ders saatinde tutuluyor.
+                </div>
+
+                <input id="course-search" class="planner-search" type="text" placeholder="Ders ara: kod, ad veya hoca" oninput="filterCourseCards()" />
+
+                <div class="draggable-course-list" id="draggable-course-list">
+                    @if (filtreliDersler.Any())
+                    {
+                        foreach (var ders in filtreliDersler)
+                        {
+                            var ogretmenId = ders.OgretimElemaniId?.ToString() ?? string.Empty;
+                            var ogretmenAdi = ders.OgretimElemani?.AdSoyad ?? "Ogretim elemani atanacak";
+                            var defaultSure = Math.Min(Math.Max(ders.HaftalikSaat, 1), 4);
+                            <div class="draggable-course"
+                                 draggable="true"
+                                 data-ders-id="@ders.Id"
+                                 data-ders-kod="@ders.Kod"
+                                 data-ders-ad="@ders.Ad"
+                                 data-ogretim-elemani-id="@ogretmenId"
+                                 data-ogretim-elemani-ad="@ogretmenAdi"
+                                 data-default-sure="@defaultSure"
+                                 data-search="@($"{ders.Kod} {ders.Ad} {ogretmenAdi}".ToLowerInvariant())"
+                                 ondragstart="dragCourse(event, this)"
+                                 ondragend="dragCourseEnd(this)">
+                                <div class="course-topline">
+                                    <span class="course-code">@ders.Kod</span>
+                                    <span class="course-hour-badge">@ders.HaftalikSaat sa/hafta</span>
+                                </div>
+                                <div class="course-name">@ders.Ad</div>
+                                <div class="course-meta">
+                                    <strong>Hoca:</strong> @ogretmenAdi<br />
+                                    <strong>Varsayilan blok:</strong> @defaultSure saat
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="empty-state">
+                            Secili filtre icin planlanabilir ders bulunamadi.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <section class="planner-main">
+        <div class="card filter-card">
+            <form method="get" action="@Url.Action("DersProgrami", "Admin")">
+                <div class="fchain">
+                    <label>Fakulte</label>
+                    <select class="finput" name="fakulteId" style="font-size:10.5px;padding:4px 8px;min-width:130px" onchange="updateBolum(this)">
+                        <option value="">Seciniz...</option>
+                        @foreach (var f in Model.Fakulteler)
+                        {
+                            if (Model.SecilenFakulteId == f.Id)
+                            { <option value="@f.Id" selected>@f.Ad</option> }
+                            else
+                            { <option value="@f.Id">@f.Ad</option> }
+                        }
+                    </select>
+                    <span class="arr">></span>
+                    <label>Bolum</label>
+                    <select class="finput" id="bolum-sel" name="bolumId" style="font-size:10.5px;padding:4px 8px;min-width:130px" onchange="updateSube(this)">
+                        <option value="">- once fakulte -</option>
+                        @if (Model.SecilenFakulteId.HasValue)
+                        {
+                            var secilenFak = Model.Fakulteler.FirstOrDefault(f => f.Id == Model.SecilenFakulteId);
+                            foreach (var b in secilenFak?.Bolumler ?? new List<Bolum>())
+                            {
+                                if (Model.SecilenBolumId == b.Id)
+                                { <option value="@b.Id" selected>@b.Ad</option> }
+                                else
+                                { <option value="@b.Id">@b.Ad</option> }
+                            }
+                        }
+                    </select>
+                    <span class="arr">></span>
+                    <label>Sube</label>
+                    <select class="finput" id="sube-sel" name="subeId" style="font-size:10.5px;padding:4px 8px;min-width:100px">
+                        <option value="">- once bolum -</option>
+                        @if (Model.SecilenBolumId.HasValue)
+                        {
+                            var secilenBolum = Model.Fakulteler.SelectMany(f => f.Bolumler).FirstOrDefault(b => b.Id == Model.SecilenBolumId);
+                            foreach (var s in secilenBolum?.Subeler ?? new List<Sube>())
+                            {
+                                if (Model.SecilenSubeId == s.Id)
+                                { <option value="@s.Id" selected>@s.Ad</option> }
+                                else
+                                { <option value="@s.Id">@s.Ad</option> }
+                            }
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-navy" style="padding:4px 12px;font-size:10.5px">Filtrele</button>
+                    <a href="@Url.Action("DersProgrami", "Admin")" class="btn btn-ghost" style="padding:4px 12px;font-size:10.5px">Temizle</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="planner-table-card">
+            <div class="planner-toolbar">
+                <div>
+                    <div class="planner-toolbar-title">Haftalik Planlama Tahtasi</div>
+                    <div class="planner-toolbar-subtitle">
+                        Bos hucreler drag-and-drop icin aktif. Doluluk veya ogretmen cakismasi kayit sirasinda otomatik kontrol edilir.
+                    </div>
+                </div>
+                <div class="planner-toolbar-actions">
+                    <button type="button" class="btn btn-ghost" style="padding:6px 12px;font-size:11px" onclick="downloadProgramPdf()">PDF</button>
+                    <button type="button" class="btn btn-ghost" style="padding:6px 12px;font-size:11px" onclick="printProgram()">Yazdir</button>
+                    <span class="quick-hint">Soldan dersi al -> bos saate birak</span>
+                </div>
+            </div>
+
+            <div class="sched-wrap">
+                <div class="print-only">
+                    <strong>Ders Programi</strong><br />
+                    @(Model.AktifDonem?.Ad ?? "Aktif Donem Yok")
+                </div>
+                <table class="sched-tbl">
+                    <thead>
+                        <tr>
+                            <th style="width:82px;">Saat</th>
+                            @foreach (var gun in gunler)
+                            {
+                                <th>@gun.ToString()</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var saat in saatler)
+                        {
+                            var saatText = $"{saat:D2}:00";
+                            var saatValue = $"{saat:D2}:00:00";
+                            <tr>
+                                <td class="hour-cell">@saatText<br />-<br />@(saat + 1):00</td>
+                                @foreach (var gun in gunler)
+                                {
+                                    var hucreDersi = Model.DersSaatleri.FirstOrDefault(ds =>
+                                        ds.Gun == gun &&
+                                        ds.BaslangicSaati.Hours <= saat &&
+                                        ds.BaslangicSaati.Hours + ds.SureSaat > saat);
+
+                                    <td>
+                                        @if (hucreDersi != null)
+                                        {
+                                            var ilkSaatMi = hucreDersi.BaslangicSaati.Hours == saat;
+                                            var kacinciSaat = saat - hucreDersi.BaslangicSaati.Hours + 1;
+                                            var cardClass = hucreDersi.Durum == DersSaatiDurum.Beklemede ? "schedule-lesson-card waiting" : "schedule-lesson-card active";
+                                            <div class="@cardClass" title="@hucreDersi.Ders?.Ad">
+                                                <div class="lesson-code-row">
+                                                    <span class="lesson-code">@hucreDersi.Ders?.Kod</span>
+                                                    <span class="lesson-slot">@kacinciSaat/@hucreDersi.SureSaat</span>
+                                                </div>
+                                                <div class="lesson-meta">
+                                                    @(ilkSaatMi ? hucreDersi.Ders?.Ad : "Devam eden ders")<br />
+                                                    @hucreDersi.OgretimElemani?.AdSoyad
+                                                </div>
+                                                <span class="lesson-room">@hucreDersi.Derslik?.Kod</span>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="schedule-drop-zone"
+                                                 ondragover="allowCourseDrop(event)"
+                                                 ondragleave="leaveCourseDrop(event)"
+                                                 ondrop="dropCourse(event, '@((int)gun)', '@gun.ToString()', '@saatText', '@saatValue')">
+                                                <strong>+</strong>
+                                                <span>Bir ders birakin</span>
+                                            </div>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+
+<div id="pdf-export-sheet-template" class="print-sheet">
+    <div class="print-sheet-inner">
+        <div class="print-head">
+            <div>
+                <div class="print-title">Ders Programi</div>
+                <div class="print-subtitle">@(Model.AktifDonem?.Ad ?? "Aktif Donem Yok")</div>
+            </div>
+            <div class="print-meta">
+                <div><strong>Fakulte:</strong> @(secilenFakulte?.Ad ?? "Tum Fakulteler")</div>
+                <div><strong>Bolum:</strong> @(secilenBolum?.Ad ?? "Tum Bolumler")</div>
+                <div><strong>Sube:</strong> @(secilenSube?.Ad ?? "Tum Subeler")</div>
+                <div><strong>Toplam Ders Saati:</strong> @Model.DersSaatleri.Count</div>
+            </div>
+        </div>
+
+        <table class="print-table">
+            <thead>
+                <tr>
+                    <th style="width:70px;">Saat</th>
+                    @foreach (var gun in gunler)
+                    {
+                        <th>@gun.ToString()</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var saat in saatler)
+                {
+                    <tr>
+                        <td class="print-hour">@($"{saat:D2}:00")<br />-<br />@($"{saat + 1:D2}:00")</td>
+                        @foreach (var gun in gunler)
+                        {
+                            var hucreDersi = Model.DersSaatleri.FirstOrDefault(ds =>
+                                ds.Gun == gun &&
+                                ds.BaslangicSaati.Hours <= saat &&
+                                ds.BaslangicSaati.Hours + ds.SureSaat > saat);
+
+                            <td class="@(hucreDersi != null ? (hucreDersi.Durum == DersSaatiDurum.Beklemede ? "print-lesson pending" : "print-lesson") : "print-empty")">
+                                @if (hucreDersi != null)
+                                {
+                                    var ilkSaatMi = hucreDersi.BaslangicSaati.Hours == saat;
+                                    var kacinciSaat = saat - hucreDersi.BaslangicSaati.Hours + 1;
+                                    <div class="print-lesson-code">
+                                        <span>@hucreDersi.Ders?.Kod</span>
+                                        <span class="print-lesson-slot">@kacinciSaat/@hucreDersi.SureSaat</span>
+                                    </div>
+                                    <div class="print-lesson-body">
+                                        @(ilkSaatMi ? hucreDersi.Ders?.Ad : "Devam eden ders")<br />
+                                        @hucreDersi.OgretimElemani?.AdSoyad
+                                    </div>
+                                    <div class="print-room">@hucreDersi.Derslik?.Kod</div>
+                                }
+                                else
+                                {
+                                    @:&nbsp;
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Modals {
+    <div class="modal-overlay" id="modal-prog-ekle">
+        <div class="modal">
+            <div class="modal-hd">
+                <span class="modal-ttl">Yeni Program Ekle</span>
+                <span class="modal-close" onclick="closeModal('prog-ekle')">x</span>
+            </div>
+            <form method="post" action="@Url.Action("DersSaatiEkle", "Admin")">
+                <div id="drop-plan-info" class="drop-context"></div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="flbl">Ders</label>
+                        <select class="finput" id="ekle-ders" name="DersId" required>
+                            <option value="">Seciniz...</option>
+                            @foreach (var d in Model.Dersler.OrderBy(d => d.Kod))
+                            {
+                                <option value="@d.Id">@d.Kod - @d.Ad</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="flbl">Ogretim Elemani</label>
+                        <select class="finput" id="ekle-ogretmen" name="OgretimElemaniId" required>
+                            <option value="">Seciniz...</option>
+                            @foreach (var k in Model.OgretimElemanlari.OrderBy(k => k.AdSoyad))
+                            {
+                                <option value="@k.Id">@k.AdSoyad</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="flbl">Gun</label>
+                        <select class="finput" id="ekle-gun" name="Gun" required>
+                            <option value="1">Pazartesi</option>
+                            <option value="2">Sali</option>
+                            <option value="3">Carsamba</option>
+                            <option value="4">Persembe</option>
+                            <option value="5">Cuma</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="flbl">Baslangic Saati</label>
+                        <select class="finput" id="ekle-baslangic" name="BaslangicSaati" required>
+                            <option value="08:00:00">08:00</option>
+                            <option value="09:00:00">09:00</option>
+                            <option value="10:00:00">10:00</option>
+                            <option value="11:00:00">11:00</option>
+                            <option value="12:00:00">12:00</option>
+                            <option value="13:00:00">13:00</option>
+                            <option value="14:00:00">14:00</option>
+                            <option value="15:00:00">15:00</option>
+                            <option value="16:00:00">16:00</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="flbl">Sure (saat)</label>
+                        <select class="finput" id="ekle-sure" name="SureSaat" required>
+                            <option value="1">1 saat</option>
+                            <option value="2">2 saat</option>
+                            <option value="3">3 saat</option>
+                            <option value="4">4 saat</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="flbl">Derslik</label>
+                        <select class="finput" id="ekle-derslik" name="DerslikId" required>
+                            <option value="">Seciniz...</option>
+                            @foreach (var dl in Model.Derslikler.OrderBy(dl => dl.Kod))
+                            {
+                                <option value="@dl.Id">@dl.Kod (@dl.Kapasite kisi)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="flbl">Donem</label>
+                        <select class="finput" id="ekle-donem" name="DonemId" required>
+                            @foreach (var dn in Model.Donemler.OrderByDescending(d => d.BaslangicTarihi))
+                            {
+                                if (Model.AktifDonem?.Id == dn.Id)
+                                { <option value="@dn.Id" selected>@dn.Ad</option> }
+                                else
+                                { <option value="@dn.Id">@dn.Ad</option> }
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="info-box info-amber" style="margin-bottom:12px">
+                    <strong style="display:block;margin-bottom:2px">Cakisma Kontrolu</strong>
+                    Kaydet butonuna tiklandiginda derslik ve ogretmen cakismalari otomatik kontrol edilir.
+                </div>
+                <div class="btn-row">
+                    <button type="submit" class="btn btn-navy">Kaydet ve Kontrol Et</button>
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('prog-ekle')">Iptal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-prog-duzenle">
+        <div class="modal">
+            <div class="modal-hd">
+                <span class="modal-ttl">Programdan Ders Saati Sec</span>
+                <span class="modal-close" onclick="closeModal('prog-duzenle')">x</span>
+            </div>
+            <div class="info-box info-blue" style="margin-bottom:12px">
+                Su an hizli silme akisi acik. Bir sonraki adimda burayi tasima/duzenleme icin de genisletebiliriz.
+            </div>
+            <form method="post" action="@Url.Action("DersSaatiSil", "Admin")">
+                <div class="form-group" style="margin-bottom:12px">
+                    <label class="flbl">Ders Saati</label>
+                    <select class="finput" name="id" style="margin-top:4px">
+                        @foreach (var ds in Model.DersSaatleri.OrderBy(ds => ds.Gun).ThenBy(ds => ds.BaslangicSaati))
+                        {
+                            <option value="@ds.Id">@ds.Ders?.Kod · @ds.Gun @ds.BaslangicSaati.ToString(@"hh\:mm") · @ds.Derslik?.Kod</option>
+                        }
+                    </select>
+                </div>
+                <div class="btn-row">
+                    <button type="submit" class="btn btn-red" onclick="return confirm('Bu ders saatini silmek istediginize emin misiniz?')">Sil</button>
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('prog-duzenle')">Iptal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-prog-sil">
+        <div class="modal" style="max-width:340px">
+            <div class="modal-hd">
+                <span class="modal-ttl">Program Sil</span>
+                <span class="modal-close" onclick="closeModal('prog-sil')">x</span>
+            </div>
+            <div class="info-box info-red" style="margin-bottom:12px">Silinen program kalici olarak kaldirilir ve log kaydi tutulur.</div>
+            <form method="post" action="@Url.Action("DersSaatiSil", "Admin")">
+                <div class="form-group" style="margin-bottom:14px">
+                    <label class="flbl">Silinecek Ders Saati</label>
+                    <select class="finput" name="id" style="margin-top:4px">
+                        @foreach (var ds in Model.DersSaatleri.OrderBy(ds => ds.Gun).ThenBy(ds => ds.BaslangicSaati))
+                        {
+                            <option value="@ds.Id">@ds.Ders?.Kod · @ds.Gun @ds.BaslangicSaati.ToString(@"hh\:mm") · @ds.Derslik?.Kod</option>
+                        }
+                    </select>
+                </div>
+                <div class="btn-row">
+                    <button type="submit" class="btn btn-red">Sil</button>
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('prog-sil')">Iptal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script>
+        let draggedCourse = null;
+
+        function openModal(id) {
+            document.getElementById('modal-' + id).classList.add('open');
+        }
+
+        function closeModal(id) {
+            document.getElementById('modal-' + id).classList.remove('open');
+            if (id === 'prog-ekle') {
+                resetQuickAddContext();
+            }
+        }
+
+        function dragCourse(event, element) {
+            draggedCourse = {
+                dersId: element.dataset.dersId,
+                dersKod: element.dataset.dersKod,
+                dersAd: element.dataset.dersAd,
+                ogretimElemaniId: element.dataset.ogretimElemaniId,
+                ogretimElemaniAd: element.dataset.ogretimElemaniAd,
+                defaultSure: element.dataset.defaultSure
+            };
+
+            element.style.opacity = '0.45';
+            event.dataTransfer.effectAllowed = 'copy';
+            event.dataTransfer.setData('text/plain', JSON.stringify(draggedCourse));
+        }
+
+        function dragCourseEnd(element) {
+            element.style.opacity = '1';
+        }
+
+        function allowCourseDrop(event) {
+            event.preventDefault();
+            event.currentTarget.classList.add('dragover');
+        }
+
+        function leaveCourseDrop(event) {
+            event.currentTarget.classList.remove('dragover');
+        }
+
+        function dropCourse(event, gunValue, gunLabel, saatText, saatValue) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('dragover');
+
+            const rawData = event.dataTransfer.getData('text/plain');
+            if (!rawData) return;
+
+            try {
+                draggedCourse = JSON.parse(rawData);
+            } catch {
+                return;
+            }
+
+            prefillQuickAddForm(gunValue, gunLabel, saatText, saatValue);
+            openModal('prog-ekle');
+        }
+
+        function prefillQuickAddForm(gunValue, gunLabel, saatText, saatValue) {
+            if (!draggedCourse) return;
+
+            const dersSelect = document.getElementById('ekle-ders');
+            const ogretmenSelect = document.getElementById('ekle-ogretmen');
+            const gunSelect = document.getElementById('ekle-gun');
+            const saatSelect = document.getElementById('ekle-baslangic');
+            const sureSelect = document.getElementById('ekle-sure');
+            const infoBox = document.getElementById('drop-plan-info');
+
+            dersSelect.value = draggedCourse.dersId || '';
+            ogretmenSelect.value = draggedCourse.ogretimElemaniId || '';
+            gunSelect.value = gunValue;
+            saatSelect.value = saatValue;
+            sureSelect.value = draggedCourse.defaultSure || '2';
+
+            infoBox.innerHTML =
+                '<strong>' + draggedCourse.dersKod + '</strong> dersi icin <strong>' + gunLabel +
+                '</strong> gunu saat <strong>' + saatText +
+                '</strong> secildi. Gerekirse hoca, sure ve derslik bilgisini duzenleyip kaydedebilirsiniz.';
+            infoBox.classList.add('open');
+        }
+
+        function resetQuickAddContext() {
+            draggedCourse = null;
+            const infoBox = document.getElementById('drop-plan-info');
+            if (infoBox) {
+                infoBox.classList.remove('open');
+                infoBox.innerHTML = '';
+            }
+        }
+
+        function filterCourseCards() {
+            const query = document.getElementById('course-search').value.trim().toLowerCase();
+            document.querySelectorAll('.draggable-course').forEach(card => {
+                const haystack = card.dataset.search || '';
+                card.style.display = !query || haystack.includes(query) ? '' : 'none';
+            });
+        }
+
+        function downloadProgramPdf() {
+            const template = document.getElementById('pdf-export-sheet-template');
+            if (!template) return;
+
+            const exportNode = template.cloneNode(true);
+            exportNode.id = 'pdf-export-sheet-active';
+            exportNode.style.display = 'block';
+
+            const tempWrapper = document.createElement('div');
+            tempWrapper.style.position = 'fixed';
+            tempWrapper.style.left = '-10000px';
+            tempWrapper.style.top = '0';
+            tempWrapper.style.width = '1400px';
+            tempWrapper.style.background = '#ffffff';
+            tempWrapper.appendChild(exportNode);
+            document.body.appendChild(tempWrapper);
+
+            const options = {
+                margin: 4,
+                filename: 'DersProgrami.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 1.8, useCORS: true, backgroundColor: '#ffffff' },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+                pagebreak: { mode: ['avoid-all'] }
+            };
+
+            html2pdf().set(options).from(exportNode).save().then(() => {
+                tempWrapper.remove();
+            }).catch(() => {
+                tempWrapper.remove();
+            });
+        }
+
+        function printProgram() {
+            window.print();
+        }
+
+        function updateBolum(sel) {
+            const fakulteId = sel.value;
+            const bolumSel = document.getElementById('bolum-sel');
+            const subeSel = document.getElementById('sube-sel');
+            bolumSel.innerHTML = '<option value="">Yukleniyor...</option>';
+            subeSel.innerHTML = '<option value="">- once bolum -</option>';
+
+            if (!fakulteId) {
+                bolumSel.innerHTML = '<option value="">- once fakulte -</option>';
+                return;
+            }
+
+            fetch('/Admin/GetBolumler?fakulteId=' + fakulteId)
+                .then(r => r.json())
+                .then(data => {
+                    bolumSel.innerHTML = '<option value="">Seciniz...</option>';
+                    data.forEach(b => {
+                        bolumSel.innerHTML += `<option value="${b.id}">${b.ad}</option>`;
+                    });
+                });
+        }
+
+        function updateSube(sel) {
+            const bolumId = sel.value;
+            const subeSel = document.getElementById('sube-sel');
+            subeSel.innerHTML = '<option value="">Yukleniyor...</option>';
+
+            if (!bolumId) {
+                subeSel.innerHTML = '<option value="">- once bolum -</option>';
+                return;
+            }
+
+            fetch('/Admin/GetSubeler?bolumId=' + bolumId)
+                .then(r => r.json())
+                .then(data => {
+                    subeSel.innerHTML = '<option value="">- Sube yok -</option>';
+                    data.forEach(s => {
+                        subeSel.innerHTML += `<option value="${s.id}">${s.ad}</option>`;
+                    });
+                });
+        }
+    </script>
+}

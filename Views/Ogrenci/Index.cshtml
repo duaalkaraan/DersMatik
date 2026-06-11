@@ -1,0 +1,74 @@
+@model IEnumerable<DersMatik.Models.DersSaati>
+@{
+    Layout = "~/Views/Shared/_OgrenciLayout.cshtml"; // Öğrenci layout'una geçirildi
+    ViewData["Title"] = "Öğrenci Paneli";
+    ViewData["PageTitle"] = "Ana Sayfa / Panel";
+    var kullanici = ViewBag.Kullanici as DersMatik.Models.Kullanici;
+    var duyurular = ViewBag.Duyurular as List<DersMatik.Models.Duyuru> ?? new List<DersMatik.Models.Duyuru>();
+}
+
+<div class="student-dashboard">
+<div class="student-hero">
+    <div class="student-hero__group">
+        <div class="student-hero__icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 14l9-5-9-5-9 5 9 5z"></path><path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"></path></svg>
+        </div>
+        <div>
+            <div style="font-size:16px; font-weight:600;">Merhaba, @kullanici?.AdSoyad</div>
+            <div style="font-size:11px; opacity:0.9;">@kullanici?.Bolum?.Ad - Öğrenci Paneli</div>
+        </div>
+    </div>
+</div>
+
+<div class="g2">
+    <div class="card student-card-soft">
+        <div class="card-hd border-bottom pb-3 mb-3">
+            <span class="card-ttl">Bugünün Dersleri (@ViewBag.Bugun.ToString())</span>
+        </div>
+        @if (!Model.Any())
+        {
+            <div style="text-align:center; padding:30px 0; color:#94a3b8; font-size:12px;">Bugün için planlanmış bir dersin görünmüyor. Dinlenebilirsin! 😊</div>
+        }
+        else
+        {
+            <div style="position:relative; padding-left:15px; border-left:2px solid #e2e8f0; margin-left:10px;">
+                @foreach (var ders in Model.GroupBy(m => m.DersId).Select(g => g.First()))
+                {
+                    <div style="margin-bottom:20px; position:relative;">
+                        <div style="position:absolute; left:-21px; top:4px; width:10px; height:10px; border-radius:50%; background:#3b82f6; border:2px solid #fff;"></div>
+                        <div style="font-size:13px; font-weight:600; color:#0f172a;">@ders.BaslangicSaati.ToString(@"hh\:mm") - @ders.Ders?.Ad</div>
+                        <div style="font-size:11px; color:#64748b; margin-top:4px;">
+                            <span style="background:#f1f5f9; padding:2px 6px; border-radius:4px; margin-right:5px;">📍 @ders.Derslik?.Kod</span>
+                            <span>👤 @ders.OgretimElemani?.AdSoyad</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="card student-card-soft">
+        <div class="card-hd border-bottom pb-3 mb-3">
+            <span class="card-ttl">Öğrenci Duyuru Panosu</span>
+        </div>
+        @if (!duyurular.Any())
+        {
+            <p style="font-size:11px;color:#94A3B8;text-align:center;padding:16px 0">Aktif duyuru bulunmamaktadır.</p>
+        }
+        else
+        {
+            foreach (var duyuru in duyurular)
+            {
+                var dotColor = duyuru.Oncelik == DersMatik.Models.DuyuruOncelik.Acil ? "#DC2626" : duyuru.Oncelik == DersMatik.Models.DuyuruOncelik.Önemli ? "#B45309" : "#15803D";
+                <div class="student-announcement" style="border-left:3px solid @dotColor;">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                        <strong style="font-size:12px; color:#0f172a;">@duyuru.Baslik</strong>
+                        <span style="font-size:9px; color:#94a3b8;">@duyuru.OlusturmaTarihi.ToString("dd.MM HH:mm")</span>
+                    </div>
+                    <div style="font-size:11px; color:#475569; line-height:1.4;">@duyuru.Icerik</div>
+                </div>
+            }
+        }
+    </div>
+</div>
+</div>

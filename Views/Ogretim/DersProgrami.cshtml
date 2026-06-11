@@ -1,0 +1,567 @@
+@model IEnumerable<DersMatik.Models.DersSaati>
+@using DersMatik.Models
+@{
+    Layout = "~/Views/Shared/_OgretimLayout.cshtml";
+    ViewData["Title"] = "Ders Programım";
+    ViewData["PageTitle"] = "Haftalık Ders Programı";
+    
+    var aktifDonem = ViewBag.AktifDonem as Donem;
+    var derslerim = ViewBag.Derslerim as List<Ders>;
+    var derslikler = ViewBag.Derslikler as List<Derslik>;
+    var bolumler = ViewBag.Bolumler as List<Bolum> ?? new List<Bolum>();
+    var secilenBolumId = ViewBag.SecilenBolumId as int?;
+    var gosterim = ViewBag.Gosterim as string ?? "kendi";
+    var kullaniciBolumId = ViewBag.KullaniciBolumId as int?;
+    
+    var saatler = new[] { "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00" };
+    var gunler = new[] { Gun.Pazartesi, Gun.Salı, Gun.Çarşamba, Gun.Perşembe, Gun.Cuma };
+}
+
+<style>
+    /* Sürükle-Bırak Tasarımı */
+    .draggable-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-left: 3px solid #3b82f6;
+        border-radius: 6px;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: grab;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .draggable-card:active {
+        cursor: grabbing;
+        transform: scale(0.98);
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .dc-info {
+        flex: 1;
+        overflow: hidden;
+    }
+    .dc-code {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #0f172a;
+        margin-bottom: 2px;
+    }
+    .dc-name {
+        font-size: 10px;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .dc-icon {
+        color: #cbd5e1;
+        background: #f8fafc;
+        border-radius: 4px;
+        padding: 4px;
+        display: flex;
+    }
+
+    /* Bırakma Alanı (Drop Zone) */
+    .drop-zone {
+        min-height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #cbd5e1;
+        font-size: 14px;
+        font-weight: 500;
+        border: 1.5px dashed transparent;
+        border-radius: 6px;
+        transition: all 0.2s ease;
+        margin: 2px;
+    }
+    .drop-zone.dragover {
+        background-color: #eff6ff;
+        border-color: #3b82f6;
+        color: #3b82f6;
+    }
+    
+    /* Dolu Hücreler */
+    .occupied-cell {
+        padding: 4px;
+    }
+    .d-cell {
+        background: #eff6ff;
+        border-left: 3px solid #3b82f6;
+        border-radius: 6px;
+        padding: 6px 8px;
+        display: inline-block;
+        width: 100%;
+        text-align: left;
+    }
+    .d-cell-code {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: #1e40af;
+        display: block;
+    }
+    .d-cell-room {
+        font-size: 9px;
+        color: #64748b;
+    }
+
+    /* Modal İyileştirmeleri */
+    .custom-modal {
+        width: 440px !important;
+        padding: 24px !important;
+        border-radius: 12px !important;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
+    }
+    .custom-modal-hd {
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 16px;
+        margin-bottom: 20px;
+    }
+    .info-panel {
+        background-color: #f8fafc;
+        border-left: 4px solid #3b82f6;
+        padding: 14px 16px;
+        border-radius: 4px;
+        margin-bottom: 24px;
+        font-size: 12px;
+        color: #334155;
+        line-height: 1.6;
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+    }
+    .form-spacing {
+        margin-bottom: 20px;
+    }
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        border-top: 1px solid #e2e8f0;
+        padding-top: 20px;
+        margin-top: 10px;
+    }
+
+    /* YAZDIRMA (PRINT) İYİLEŞTİRMELERİ */
+    @@media print {
+        /* 1. Sol paneli (Atanacak Dersler kısmı) tamamen gizle */
+        .g2 > div:first-child { display: none !important; }
+        
+        /* 2. Sağ paneli (Ders Programı) tam ekran genişliğe yay */
+        .g2 { display: block !important; }
+        .g2 > div:last-child { width: 100% !important; margin: 0 !important; }
+        
+        /* 3. "PDF İndir" ve "Yazdır" butonlarını ile Bölüm Filtresini gizle */
+        .card-hd div[style*="display:flex"] { display: none !important; }
+        
+        /* 4. Kartın kenarlıklarını ve dış boşluklarını kaldır (Temiz görünüm) */
+        #schedule-card-to-print {
+            box-shadow: none !important;
+            border: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        
+        /* 5. Tarayıcıya kağıdı yatay (Landscape) olarak çevirmesini söyle */
+        @@page { size: landscape; margin: 10mm; }
+    }
+</style>
+
+<div class="g2" style="grid-template-columns: 300px 1fr; gap: 20px;">
+    
+    <!-- SOL PANEL: Atanacak Dersler -->
+    <div>
+        <div class="card h-100" style="background: #fafafa; border: none; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+            <div class="card-hd border-bottom pb-3 mb-3" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 12px;">
+                <span class="card-ttl" style="font-size: 14px;">Atanacak Dersler</span>
+            </div>
+            <p style="font-size: 11px; color: #64748b; margin-bottom: 16px; line-height: 1.4;">
+                Programınıza eklemek istediğiniz dersi tutup sağdaki tablodaki boş bir saate bırakın. <strong>Sistem uygunluğu onayladıktan sonra admine talep olarak iletecektir.</strong>
+            </p>
+            
+            <div id="draggable-container">
+                @if (derslerim != null && derslerim.Any())
+                {
+                    foreach (var ders in derslerim)
+                    {
+                        <div class="draggable-card" draggable="true" ondragstart="dragStart(event, @ders.Id, '@ders.Kod')">
+                            <div class="dc-info">
+                                <div class="dc-code">@ders.Kod</div>
+                                <div class="dc-name" title="@ders.Ad">@ders.Ad</div>
+                            </div>
+                            <div class="dc-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="info-box info-blue">Bu dönem için üzerinize tanımlı aktif ders bulunmuyor.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- SAĞ PANEL: Ders Programı Tablosu -->
+    <div class="card border-0 shadow-sm" id="schedule-card-to-print">
+        <div class="card-hd border-bottom pb-3 mb-0 d-flex justify-content-between align-items-center" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 0;">
+            <span class="card-ttl" style="font-size: 14px;">@(gosterim == "bolum" ? $"{aktifDonem?.Ad ?? "Dönem"} Bölüm Görünümü" : $"{aktifDonem?.Ad ?? "Dönem"} Kişisel Programım")</span>
+            
+            <div style="display:flex; align-items:center; gap:8px;">
+                <a class="btn" href="@Url.Action("DersProgrami", "Ogretim", new { gosterim = "kendi" })" style="background:@(gosterim == "kendi" ? "#dbeafe" : "#f8fafc"); color:#1d4ed8; border:1px solid #bfdbfe; font-size:11px; padding:4px 10px; text-decoration:none;">
+                    Kendi Programım
+                </a>
+                <a class="btn" href="@Url.Action("DersProgrami", "Ogretim", new { gosterim = "bolum", bolumId = secilenBolumId ?? kullaniciBolumId })" style="background:@(gosterim == "bolum" ? "#dcfce7" : "#f8fafc"); color:#166534; border:1px solid #bbf7d0; font-size:11px; padding:4px 10px; text-decoration:none;">
+                    Bölüm Görünümü
+                </a>
+                <!-- PDF & Yazdır Butonları -->
+                <button id="btn-pdf-download" class="btn" style="background:#eff6ff; color:#2563c4; border:1px solid #bfdbfe; font-size:11px; padding:4px 10px; cursor:pointer;" title="PDF olarak indir">
+                    <svg viewBox="0 0 16 16" fill="none" style="width:12px;height:12px;margin-right:2px"><path d="M4 1h5l4 4v9a1 1 0 01-1 1H4a1 1 0 01-1-1V2a1 1 0 011-1z" stroke="currentColor" stroke-width="1.2"/><path d="M9 1v4h4" stroke="currentColor" stroke-width="1.2"/><path d="M5 9h6M5 11.5h4" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>
+                    PDF İndir
+                </button>
+                <button class="btn" style="background:#f8fafc; color:#475569; border:1px solid #dde3ee; font-size:11px; padding:4px 10px; cursor:pointer;" onclick="window.print()" title="Yazdır">
+                    <svg viewBox="0 0 16 16" fill="none" style="width:12px;height:12px;margin-right:2px"><rect x="2" y="5" width="12" height="7" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M4 5V2h8v3" stroke="currentColor" stroke-width="1.2"/><path d="M4 10h8v4H4z" stroke="currentColor" stroke-width="1.2"/><circle cx="11" cy="7.5" r=".8" fill="currentColor"/></svg>
+                    Yazdır
+                </button>
+
+                @if (gosterim == "bolum")
+                {
+                    <select class="finput" style="width: auto; padding: 4px 10px; font-size: 11px;" onchange="window.location.href='@Url.Action("DersProgrami", "Ogretim")?gosterim=bolum&bolumId=' + this.value">
+                    <option value="">-- Bölüm Seçin --</option>
+                    @foreach(var b in bolumler)
+                    {
+                        if (secilenBolumId == b.Id)
+                        {
+                            <option value="@b.Id" selected>@b.Ad Programı</option>
+                        }
+                        else
+                        {
+                            <option value="@b.Id">@b.Ad Programı</option>
+                        }
+                    }
+                </select>
+                }
+            </div>
+        </div>
+        
+        <div class="sched-wrap pt-2">
+            <table class="sched-tbl w-100">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">SAAT</th>
+                        @foreach(var gun in gunler) { <th style="width: 18%;">@gun.ToString()</th> }
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        // Oturum açan kullanıcının ID'sini Session'dan okuyoruz ki kendi dersini renklendirebilelim
+                        var sessionUserId = Context.Session.GetString("UserId");
+                        int currentUserId = int.TryParse(sessionUserId, out var parsedUserId) ? parsedUserId : 0;
+                    }
+
+                    @foreach (var saatStr in saatler)
+                    {
+                        var mevcutSaat = TimeSpan.Parse(saatStr + ":00");
+                        <tr>
+                            <td class="text-muted fw-medium">@saatStr</td>
+                            @foreach (var gun in gunler)
+                            {
+                                var hucreDersi = Model.FirstOrDefault(d => 
+                                    d.Gun == gun && 
+                                    d.BaslangicSaati <= mevcutSaat && 
+                                    mevcutSaat < d.BaslangicSaati.Add(TimeSpan.FromHours(d.SureSaat)));
+                                
+                                if (hucreDersi != null)
+                                {
+                                    bool ilkSaatMi = hucreDersi.BaslangicSaati == mevcutSaat;
+                                    int kacinciSaat = (int)(mevcutSaat - hucreDersi.BaslangicSaati).TotalHours + 1;
+                                    
+                                    // YENİ: Oturum açan kişinin kendi dersiyse YEŞİL, bölümdeki başka hocanın dersiyse MAVİ renk ayarlaması
+                                    bool benimDersimMi = hucreDersi.OgretimElemaniId == currentUserId;
+                                    
+                                    string borderStyle = benimDersimMi ? "border-left: 3px solid #10b981;" : "border-left: 3px solid #3b82f6;";
+                                    string textStyle = benimDersimMi ? "color: #047857;" : "color: #1e40af;";
+                                    string bgStyle = benimDersimMi 
+                                        ? (ilkSaatMi ? "background: #ecfdf5;" : "background: #f8fafc; border-top: 1px dashed #a7f3d0;") 
+                                        : (ilkSaatMi ? "background: #eff6ff;" : "background: #f8fafc; border-top: 1px dashed #bfdbfe;");
+
+                                    <td class="occupied-cell">
+                                        <div class="d-cell" title="@hucreDersi.Ders?.Ad (@hucreDersi.SureSaat Saat)" style="@borderStyle @bgStyle">
+                                            
+                                            <span class="d-cell-code" style="@textStyle">
+                                                @hucreDersi.Ders?.Kod 
+                                                <span style="font-size:9px; color:#64748b; font-weight:normal;">(@kacinciSaat/@hucreDersi.SureSaat)</span>
+                                            </span>
+                                            
+                                            <span class="d-cell-room">Derslik: @hucreDersi.Derslik?.Kod</span>
+                                            
+                                        </div>
+                                    </td>
+                                }
+                                else
+                                {
+                                    <td style="padding: 2px;">
+                                        <div class="drop-zone" 
+                                             ondragover="allowDrop(event)" 
+                                             ondragleave="dragLeave(event)" 
+                                             ondrop="drop(event, '@((int)gun)', '@gun.ToString()', '@saatStr')">
+                                            +
+                                        </div>
+                                    </td>
+                                }
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Ders Bırakıldığında Açılacak Ekran -->
+<div id="dropModal" class="modal-overlay">
+    <div class="modal custom-modal">
+        <div class="modal-hd custom-modal-hd">
+            <span class="modal-ttl" style="font-size: 16px;">Admine Onaya Gönder</span>
+            <button type="button" class="modal-close" onclick="closeModal()">×</button>
+        </div>
+        
+        <div class="info-panel" id="modalDersBilgi">
+            <!-- JS ile doldurulacak -->
+        </div>
+
+        <form id="dersEkleForm">
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" id="hiddenDersId" />
+            <input type="hidden" id="hiddenGun" />
+            <input type="hidden" id="hiddenSaat" />
+
+            <div class="form-group form-spacing">
+                <label class="flbl" style="display:block; margin-bottom:6px; color:#475569;">Talep Edilen Derslik</label>
+                <select id="selectDerslik" class="finput" style="padding: 9px 12px;" required>
+                    <option value="">-- Uygun Derslikler --</option>
+                    @if (derslikler != null)
+                    {
+                        foreach (var d in derslikler)
+                        {
+                            <option value="@d.Id">@d.Kod (Kapasite: @d.Kapasite)</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="form-group form-spacing">
+                <label class="flbl" style="display:block; margin-bottom:6px; color:#475569;">Ders Süresi</label>
+                <select id="selectSure" class="finput" style="padding: 9px 12px;" required>
+                    <option value="1">1 Saat</option>
+                    <option value="2" selected>2 Saat</option>
+                    <option value="3">3 Saat</option>
+                    <option value="4">4 Saat</option>
+                </select>
+            </div>
+
+            <div id="alertBox" class="alert alert-error" style="display:none; margin-bottom: 16px;"></div>
+            
+            <div id="successBox" class="alert alert-success" style="display:none; margin-bottom: 16px; background:#F0FDF4; border:0.5px solid #BBF7D0; color:#166534; padding:9px 13px; border-radius:8px; font-size:11px;"></div>
+
+            <div class="form-actions">
+                <button type="button" class="btn btn-ghost" onclick="closeModal()" style="padding: 8px 18px;">İptal</button>
+                <button type="button" class="btn btn-blue" id="btnGonder" onclick="kaydetDers()" style="padding: 8px 24px;">Onaya Gönder</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script>
+        document.getElementById('btn-pdf-download').addEventListener('click', function() {
+            var btn = this;
+            var originalText = btn.innerHTML;
+            btn.innerHTML = 'Hazırlanıyor...';
+            btn.disabled = true;
+
+            var element = document.getElementById('schedule-card-to-print');
+
+            var opt = {
+              margin:       10,
+              filename:     'DersProgramim.pdf',
+              image:        { type: 'jpeg', quality: 0.98 },
+              html2canvas:  { scale: 2, useCORS: true },
+              jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(function() {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }).catch(function(err) {
+                console.error(err);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                alert("PDF oluşturulurken bir hata oluştu.");
+            });
+        });
+        function dragStart(ev, dersId, dersKod) {
+            ev.dataTransfer.setData("dersId", dersId);
+            ev.dataTransfer.setData("dersKod", dersKod);
+            setTimeout(() => ev.target.style.opacity = '0.4', 0);
+        }
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+            ev.currentTarget.classList.add('dragover');
+        }
+
+        function dragLeave(ev) {
+            ev.currentTarget.classList.remove('dragover');
+        }
+
+        function drop(ev, gunId, gunAd, saat) {
+            ev.preventDefault();
+            ev.currentTarget.classList.remove('dragover');
+            
+            var dersId = ev.dataTransfer.getData("dersId");
+            var dersKod = ev.dataTransfer.getData("dersKod");
+            
+            document.querySelectorAll('.draggable-card').forEach(i => i.style.opacity = '1');
+
+            if (!dersId) return;
+
+            document.getElementById('hiddenDersId').value = dersId;
+            // Arka plana (C#) gidecek olan RAKAMSAL değer (0, 1, 2...)
+            document.getElementById('hiddenGun').value = gunId; 
+            document.getElementById('hiddenSaat').value = saat;
+            
+            // Modalın ilk açılışındaki standart mavi stilini geri yüklüyoruz
+            var infoBox = document.getElementById('modalDersBilgi');
+            infoBox.style.backgroundColor = '#f8fafc';
+            infoBox.style.borderLeftColor = '#3b82f6';
+            infoBox.innerHTML = `
+                <svg style="width: 20px; height: 20px; color: #3b82f6; flex-shrink: 0; margin-top: 2px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <div>
+                    <strong style="color: #0f172a; font-size: 13px;">${dersKod}</strong> kodlu dersi<br>
+                    <strong style="color: #0f172a;">${gunAd}</strong> günü saat <strong style="color: #0f172a;">${saat}</strong> için talep ediyorsunuz. Çakışma yoksa admin onayına sunulacaktır.
+                </div>
+            `;
+            
+            var btn = document.getElementById('btnGonder');
+            btn.style.display = 'block'; 
+            btn.style.backgroundColor = '#3b82f6'; // Mavi
+            btn.innerText = "Onaya Gönder";
+            btn.onclick = function() { kaydetDers(false); }; // Standart kayıt işlemi
+            
+            document.getElementById('alertBox').style.display = 'none'; 
+            document.getElementById('successBox').style.display = 'none'; 
+            
+            document.getElementById('dropModal').classList.add('open');
+        }
+
+        function closeModal() {
+            document.getElementById('dropModal').classList.remove('open');
+            document.getElementById('dersEkleForm').reset();
+            document.querySelectorAll('.draggable-card').forEach(i => i.style.opacity = '1');
+        }
+
+        // isEkDers parametresi varsayılan olarak false gelir. Limit aşıldığında UI bunu true yaparak tekrar çağırır.
+        function kaydetDers(isEkDers = false) {
+            var dersId = document.getElementById('hiddenDersId').value;
+            var gun = document.getElementById('hiddenGun').value;
+            var saat = document.getElementById('hiddenSaat').value;
+            var derslikId = document.getElementById('selectDerslik').value;
+            var sure = document.getElementById('selectSure').value;
+
+            if (!derslikId) {
+                showError("Lütfen bir derslik seçiniz.");
+                return;
+            }
+
+            var params = new URLSearchParams();
+            params.append('dersId', dersId);
+            params.append('derslikId', derslikId);
+            params.append('gun', gun);
+            params.append('baslangicSaati', saat);
+            params.append('sureSaat', sure);
+            params.append('isEkDersOnayi', isEkDers); // Ek ders onayı gönderiliyor
+
+            // Güvenlik biletini ekliyoruz
+            var token = document.querySelector('input[name="__RequestVerificationToken"]');
+            if(token) {
+                params.append('__RequestVerificationToken', token.value);
+            }
+
+            var btn = document.getElementById('btnGonder');
+            btn.disabled = true;
+            btn.innerText = "İşleniyor...";
+
+            fetch('@Url.Action("DersSaatiTalepEtHizli", "Ogretim")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: params.toString()
+            })
+            .then(async response => {
+                if (!response.ok) {
+                    throw new Error("Hata Kodu: " + response.status + " (Lütfen projeyi durdurup Rebuild yapın)");
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('alertBox').style.display = 'none';
+                    var sucBox = document.getElementById('successBox');
+                    sucBox.innerText = "✓ " + data.message;
+                    sucBox.style.display = 'block';
+                    btn.style.display = 'none';
+                    
+                    setTimeout(() => { closeModal(); window.location.reload(); }, 2000);
+                } 
+                // YENİ: EĞER MAAŞ KARŞILIĞI LİMİTİ AŞILDIYSA UI'I UYARI MODUNA ÇEVİR
+                else if (data.requireEkDers) {
+                    document.getElementById('alertBox').style.display = 'none';
+                    
+                    var infoBox = document.getElementById('modalDersBilgi');
+                    infoBox.style.backgroundColor = '#fef2f2';
+                    infoBox.style.borderLeftColor = '#ef4444';
+                    infoBox.innerHTML = `
+                        <svg style="width: 24px; height: 24px; color: #ef4444; flex-shrink: 0; margin-top: 2px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                        <div>
+                            <strong style="color: #991b1b; font-size: 13px;">Ek Ders Onayı Gerekiyor</strong><br>
+                            <span style="color: #7f1d1d;">${data.message}</span>
+                        </div>
+                    `;
+                    
+                    btn.disabled = false;
+                    btn.innerText = "Ek Ders Talebi Olarak Gönder";
+                    btn.style.backgroundColor = '#f59e0b'; // Turuncu Uyarı Rengi
+                    btn.onclick = function() { kaydetDers(true); }; // Butona bir daha basarsa isEkDers=true olarak C#'a gidecek
+                }
+                else {
+                    showError(data.message);
+                    btn.disabled = false;
+                    btn.innerText = isEkDers ? "Ek Ders Talebi Olarak Gönder" : "Onaya Gönder";
+                }
+            })
+            .catch(error => {
+                showError("İşlem başarısız. " + error.message);
+                btn.disabled = false;
+                btn.innerText = "Onaya Gönder";
+                console.error(error);
+            });
+        }
+
+        function showError(msg) {
+            var alertBox = document.getElementById('alertBox');
+            alertBox.innerText = "✕ " + msg;
+            alertBox.style.display = 'flex';
+        }
+
+        document.addEventListener('dragend', function(ev) {
+            if(ev.target.classList && ev.target.classList.contains('draggable-card')) {
+                ev.target.style.opacity = '1';
+            }
+        });
+    </script>
+}

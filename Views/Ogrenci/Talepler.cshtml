@@ -1,0 +1,68 @@
+﻿@model IEnumerable<DersMatik.Models.Talep>
+@{
+    Layout = "~/Views/Shared/_OgrenciLayout.cshtml";
+    ViewData["Title"] = "Taleplerim";
+}
+
+<div class="g2">
+    <div class="card">
+        <div class="card-hd border-bottom pb-3 mb-3">
+            <span class="card-ttl">✍️ Öğretmene Talep Gönder</span>
+        </div>
+        <form asp-action="TalepGonder" method="post">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label class="form-label">İlgili Ders</label>
+                <select name="dersId" class="finput" required>
+                    <option value="">Ders Seçiniz...</option>
+                    @foreach (var ders in ViewBag.Dersler)
+                    {
+                        <option value="@ders.Id">@ders.Kod - @ders.Ad</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Talebiniz / Mesajınız</label>
+                <textarea name="aciklama" class="finput" rows="5" placeholder="Hocanıza iletmek istediğiniz notu buraya yazın..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-blue w-100">Talebi İlet</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-hd border-bottom pb-3 mb-3">
+            <span class="card-ttl">📜 Geçmiş Taleplerim</span>
+        </div>
+        <div class="table-responsive">
+            <table class="tbl">
+                <thead>
+                    <tr>
+                        <th>Ders</th>
+                        <th>Tarih</th>
+                        <th>Durum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model)
+                    {
+                        <tr>
+                            <td>@t.Ders?.Kod</td>
+                            <td>@t.OlusturmaTarihi.ToShortDateString()</td>
+                            <td>
+                                @if (t.Durum == DersMatik.Models.TalepDurum.Onaylandı)
+                                {
+                                    <span class="badge bg-success">İletildi</span>
+                                }
+                                else
+                                {
+
+                                    <span class="badge bg-warning">Bekliyor</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

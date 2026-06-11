@@ -1,0 +1,121 @@
+﻿@model IEnumerable<DersMatik.Models.Talep>
+@using DersMatik.Models
+@{
+    Layout = "~/Views/Shared/_OgretimLayout.cshtml";
+    ViewData["Title"] = "Taleplerim";
+    ViewData["PageTitle"] = "Talep Yönetimi";
+    var derslerim = ViewBag.Derslerim as List<DersMatik.Models.Ders>;
+}
+
+<div class="g2">
+    <!-- Yeni Talep Formu -->
+    <div class="card">
+        <div class="card-hd">
+            <span class="card-ttl">Yeni Talep Oluştur</span>
+        </div>
+        
+        <!-- Action "TalepGonder" olarak güncellendi -->
+        <form asp-action="TalepGonder" asp-controller="Ogretim" method="post">
+            @Html.AntiForgeryToken() <!-- Güvenlik Token'ı eklendi -->
+            
+            <div class="form-grid">
+                <div class="form-group full">
+                    <label class="flbl">İlgili Ders</label>
+                    <select name="dersId" class="finput" required>
+                        <option value="">-- Ders Seçiniz --</option>
+                        @if (derslerim != null)
+                        {
+                            foreach (var ders in derslerim)
+                            {
+                                <option value="@ders.Id">@ders.Kod - @ders.Ad</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="form-group full">
+                    <label class="flbl">Talep Türü</label>
+                    <select name="tur" class="finput" required>
+                        <option value="">-- Tür Seçiniz --</option>
+                        <option value="@TalepTur.SaatDegisiklik">Saat Değişikliği</option>
+                        <option value="@TalepTur.DerslikTalebi">Derslik Talebi</option>
+                        <option value="@TalepTur.YeniDersEkleme">Yeni Ders Ekleme</option>
+                    </select>
+                </div>
+
+                <div class="form-group full">
+                    <label class="flbl">Talep Detayı (Açıklama)</label>
+                    <textarea name="aciklama" class="finput" rows="3" placeholder="Lütfen gerekçenizi ve detayları belirtin..." required></textarea>
+                </div>
+            </div>
+            
+            <div class="btn-row" style="margin-top: 10px;">
+                <button type="submit" class="btn btn-blue">Talebi Gönder</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Geçmiş Talepler Listesi -->
+    <div class="card">
+        <div class="card-hd">
+            <span class="card-ttl">Geçmiş Taleplerim</span>
+        </div>
+        
+        @if (!Model.Any())
+        {
+            <div class="info-box info-blue">Henüz oluşturulmuş bir talebiniz bulunmuyor.</div>
+        }
+        else
+        {
+            <table class="tbl">
+                <thead>
+                    <tr>
+                        <th>Tarih</th>
+                        <th>Ders</th>
+                        <th>Tür</th>
+                        <th>Durum</th>
+                        <th style="text-align:right;">İşlem</th> <!-- Yeni Sütun -->
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var talep in Model)
+                    {
+                        var durumClass = talep.Durum == TalepDurum.Onaylandı ? "s-ok" :
+                                         talep.Durum == TalepDurum.Bekliyor ? "s-warn" : "s-full";
+                        var reddedildiMi = talep.Durum == TalepDurum.AdminReddetti || talep.Durum == TalepDurum.SistemReddetti;
+                        <tr>
+                            <td>@talep.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td><b>@talep.Ders?.Kod</b></td>
+                            <td>@talep.Tur.ToString()</td>
+                            <td>
+                                <span class="spill @durumClass">@talep.Durum.ToString()</span>
+                                @if (reddedildiMi && !string.IsNullOrWhiteSpace(talep.RedNedeni))
+                                {
+                                    <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.18); color:#FCA5A5; font-size:11px; line-height:1.45;">
+                                        <div style="font-size:10px; font-weight:700; letter-spacing:.02em; color:#F87171; margin-bottom:3px;">Red nedeni</div>
+                                        <div>@talep.RedNedeni</div>
+                                    </div>
+                                }
+                            </td>
+                            <td style="text-align:right;">
+                                @if (talep.Durum == TalepDurum.Bekliyor)
+                                {
+                                    <!-- İptal Etme Formu (TalepSil action'ına gider) -->
+                                    <form asp-action="TalepSil" asp-controller="Ogretim" method="post" style="display:inline;" onsubmit="return confirm('Bu talebi iptal etmek istediğinize emin misiniz?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@talep.Id" />
+                                        <button type="submit" class="act-btn del" title="Talebi İptal Et">İptal</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span style="color:#CBD5E1; font-size:10px;">-</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

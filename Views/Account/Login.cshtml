@@ -1,0 +1,828 @@
+@{
+    Layout = null;
+    ViewData["Title"] = "Giriş - DERSMATIK";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <style>
+        :root {
+            --navy-950: #071426;
+            --navy-900: #0b1b34;
+            --navy-800: #10254a;
+            --navy-700: #17356c;
+            --sky-500: #2da7ff;
+            --sky-300: #8fd4ff;
+            --surface: rgba(255, 255, 255, 0.94);
+            --surface-soft: rgba(248, 250, 252, 0.9);
+            --line: rgba(148, 163, 184, 0.24);
+            --text: #0f172a;
+            --muted: #64748b;
+            --muted-soft: #94a3b8;
+            --success: #16a34a;
+            --danger-bg: rgba(185, 28, 28, 0.08);
+            --danger-border: rgba(248, 113, 113, 0.32);
+            --danger-text: #991b1b;
+            --shadow: 0 34px 80px rgba(2, 8, 23, 0.34);
+            --radius-xl: 34px;
+            --radius-lg: 22px;
+            --radius-md: 16px;
+            --radius-sm: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at 12% 12%, rgba(45, 167, 255, 0.18), transparent 24%),
+                radial-gradient(circle at 86% 82%, rgba(56, 189, 248, 0.16), transparent 22%),
+                linear-gradient(135deg, #08111f 0%, #0c1830 38%, #10254a 100%);
+            overflow-x: hidden;
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            inset: auto;
+            border-radius: 999px;
+            pointer-events: none;
+            filter: blur(8px);
+        }
+
+        body::before {
+            width: 260px;
+            height: 260px;
+            top: 80px;
+            left: -80px;
+            background: rgba(59, 130, 246, 0.16);
+        }
+
+        body::after {
+            width: 320px;
+            height: 320px;
+            right: -90px;
+            bottom: 50px;
+            background: rgba(14, 165, 233, 0.12);
+        }
+
+        .page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px 16px;
+        }
+
+        .login-shell {
+            width: min(1120px, 100%);
+            display: grid;
+            grid-template-columns: 0.95fr 1.05fr;
+            max-height: calc(100vh - 28px);
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(18px);
+        }
+
+        .hero-panel {
+            position: relative;
+            padding: 26px 28px 22px;
+            color: #f8fafc;
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%),
+                linear-gradient(160deg, var(--navy-950) 0%, var(--navy-900) 42%, var(--navy-800) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 28px;
+        }
+
+        .hero-panel::before {
+            content: "";
+            position: absolute;
+            width: 280px;
+            height: 280px;
+            right: -120px;
+            top: -100px;
+            border-radius: 999px;
+            background: radial-gradient(circle, rgba(96, 165, 250, 0.2), transparent 68%);
+        }
+
+        .hero-panel::after {
+            content: "";
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            left: -120px;
+            bottom: -120px;
+            border-radius: 999px;
+            background: radial-gradient(circle, rgba(14, 165, 233, 0.18), transparent 70%);
+        }
+
+        .hero-top,
+        .hero-bottom {
+            position: relative;
+            z-index: 1;
+        }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .brand-lockup {
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+            padding: 10px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .brand-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 18px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(180deg, #132545 0%, #0a1731 100%);
+            border: 1px solid rgba(96, 165, 250, 0.22);
+            box-shadow: 0 16px 32px rgba(8, 15, 32, 0.32);
+        }
+
+        .brand-icon svg {
+            width: 36px;
+            height: 36px;
+        }
+
+        .brand-name {
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+        }
+
+        .brand-sub {
+            margin-top: 4px;
+            font-size: 12px;
+            color: rgba(226, 232, 240, 0.76);
+        }
+
+        .hero-title {
+            max-width: 10ch;
+            font-size: clamp(30px, 3.5vw, 44px);
+            line-height: 1.02;
+            letter-spacing: -0.06em;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .hero-copy {
+            max-width: 430px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: rgba(226, 232, 240, 0.82);
+        }
+
+        .feature-list {
+            display: grid;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .feature-card {
+            display: grid;
+            grid-template-columns: 42px 1fr;
+            gap: 14px;
+            align-items: start;
+            padding: 12px 14px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .feature-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            color: #e0f2fe;
+            background: rgba(37, 99, 235, 0.28);
+            border: 1px solid rgba(147, 197, 253, 0.2);
+        }
+
+        .feature-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .feature-title {
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        .feature-copy {
+            font-size: 11px;
+            line-height: 1.55;
+            color: rgba(226, 232, 240, 0.74);
+        }
+
+        .status-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 11px;
+            border-radius: 999px;
+            font-size: 10px;
+            color: rgba(241, 245, 249, 0.88);
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: #22c55e;
+            box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.12);
+        }
+
+        .form-panel {
+            background: var(--surface);
+            padding: 26px 28px 22px;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-wrap {
+            width: 100%;
+            max-width: 430px;
+            margin: 0 auto;
+        }
+
+        .panel-title {
+            font-size: 34px;
+            line-height: 0.98;
+            letter-spacing: -0.06em;
+            color: #0f2347;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .panel-copy {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 18px;
+            max-width: 38ch;
+        }
+
+        .error-list {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .error {
+            display: flex;
+            align-items: start;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: var(--danger-bg);
+            border: 1px solid var(--danger-border);
+            color: var(--danger-text);
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        .error svg {
+            width: 16px;
+            height: 16px;
+            flex: 0 0 auto;
+            margin-top: 1px;
+        }
+
+        form {
+            display: grid;
+            gap: 14px;
+        }
+
+        .field {
+            display: grid;
+            gap: 8px;
+        }
+
+        .field-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #334155;
+        }
+
+        .field-label small {
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted-soft);
+        }
+
+        .input-shell {
+            position: relative;
+        }
+
+        .leading-icon,
+        .toggle-password {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            display: grid;
+            place-items: center;
+        }
+
+        .leading-icon {
+            left: 16px;
+            width: 18px;
+            height: 18px;
+            color: #94a3b8;
+            pointer-events: none;
+        }
+
+        .leading-icon svg,
+        .toggle-password svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .input-shell input {
+            width: 100%;
+            border: 1px solid #d8e2ef;
+            border-radius: 18px;
+            padding: 14px 50px 14px 48px;
+            background: var(--surface-soft);
+            color: #0f172a;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+        }
+
+        .input-shell input::placeholder {
+            color: #94a3b8;
+        }
+
+        .input-shell input:focus {
+            border-color: rgba(37, 99, 235, 0.56);
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        .toggle-password {
+            right: 12px;
+            width: 34px;
+            height: 34px;
+            border: none;
+            border-radius: 999px;
+            background: transparent;
+            color: #94a3b8;
+            cursor: pointer;
+            transition: background-color .16s ease, color .16s ease;
+        }
+
+        .toggle-password:hover {
+            background: rgba(148, 163, 184, 0.12);
+            color: #334155;
+        }
+
+        .form-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 2px;
+        }
+
+        .trust-note {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .trust-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 999px;
+            background: var(--success);
+            box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.12);
+        }
+
+        .link-muted {
+            font-size: 11px;
+            color: #64748b;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .link-muted:hover {
+            color: #1d4ed8;
+        }
+
+        .submit-btn {
+            width: 100%;
+            border: none;
+            border-radius: 18px;
+            padding: 14px 18px;
+            font-size: 14px;
+            font-weight: 800;
+            color: #fff;
+            cursor: pointer;
+            font-family: inherit;
+            background: linear-gradient(135deg, #15377e 0%, #2153d8 52%, #22a4f6 100%);
+            box-shadow: 0 20px 38px rgba(37, 99, 235, 0.24);
+            transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-1px);
+            filter: saturate(1.05);
+            box-shadow: 0 24px 44px rgba(37, 99, 235, 0.28);
+        }
+
+        .helper-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .helper-card {
+            border-radius: 18px;
+            border: 1px solid #e2e8f0;
+            background: linear-gradient(180deg, #f8fbff 0%, #f1f5f9 100%);
+            padding: 12px;
+        }
+
+        .helper-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .helper-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            color: #1d4ed8;
+            background: #eaf3ff;
+        }
+
+        .helper-icon svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .helper-title {
+            font-size: 12px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .helper-copy {
+            font-size: 12px;
+            line-height: 1.6;
+            color: #475569;
+        }
+
+        .helper-copy strong {
+            color: #0f172a;
+        }
+
+        .footer-note {
+            margin-top: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #94a3b8;
+            font-size: 11px;
+        }
+
+        .footer-note svg {
+            width: 15px;
+            height: 15px;
+            color: #60a5fa;
+        }
+
+        @@media (max-height: 920px) {
+            .hero-panel,
+            .form-panel {
+                padding-top: 22px;
+                padding-bottom: 18px;
+            }
+
+            .hero-title {
+                font-size: clamp(28px, 3vw, 38px);
+            }
+
+            .hero-copy,
+            .panel-copy {
+                font-size: 12px;
+            }
+
+            .feature-list {
+                gap: 8px;
+                margin-top: 14px;
+            }
+
+            .feature-card {
+                padding: 10px 12px;
+            }
+
+            .helper-card {
+                padding: 10px;
+            }
+
+            .footer-note {
+                margin-top: 10px;
+            }
+        }
+
+        @@media (max-width: 980px) {
+            .login-shell {
+                grid-template-columns: 1fr;
+                max-height: none;
+            }
+
+            .hero-title {
+                max-width: none;
+            }
+
+            .helper-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 640px) {
+            .page {
+                padding: 14px 10px;
+            }
+
+            .hero-panel,
+            .form-panel {
+                padding: 24px 20px;
+            }
+
+            .panel-title {
+                font-size: 32px;
+            }
+
+            .brand-row,
+            .form-foot {
+                flex-direction: column;
+                align-items: start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="login-shell">
+            <section class="hero-panel">
+                <div class="hero-top">
+                    <div class="brand-row">
+                        <div class="brand-lockup">
+                            <div class="brand-icon" aria-hidden="true">
+                                <svg viewBox="0 0 64 64" fill="none">
+                                    <rect x="8" y="8" width="48" height="48" rx="14" fill="#0B1530"></rect>
+                                    <rect x="14" y="14" width="36" height="36" rx="11" stroke="#2FAEFF" stroke-width="6"></rect>
+                                    <rect x="22.5" y="22.5" width="19" height="19" rx="3.5" stroke="white" stroke-width="3"></rect>
+                                    <path d="M22.5 29H41.5" stroke="white" stroke-width="3" stroke-linecap="round"></path>
+                                    <path d="M22.5 35.2H41.5" stroke="white" stroke-width="3" stroke-linecap="round"></path>
+                                    <path d="M28.8 22.5V41.5" stroke="white" stroke-width="3" stroke-linecap="round"></path>
+                                    <path d="M35.2 22.5V41.5" stroke="white" stroke-width="3" stroke-linecap="round"></path>
+                                    <circle cx="45.5" cy="41.5" r="7" fill="#34D399" stroke="#0B1530" stroke-width="2.2"></circle>
+                                    <path d="M42.7 41.5L44.8 43.5L48.4 39.9" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="brand-name">DERSMATIK</div>
+                                <div class="brand-sub">Akademik Planlama Platformu</div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <h1 class="hero-title">Akademik planlama ve ders programı yönetimi</h1>
+                    <p class="hero-copy">
+                        Ders programı, talepler, derslik uygunluğu ve rol bazlı akışlar tek merkezde yönetilir.
+                        Platforma giriş yaptığınız anda planlama ekranlarınız hazır olur.
+                    </p>
+
+                    <div class="feature-list">
+                        <div class="feature-card">
+                            <div class="feature-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+                                    <path d="M8 2v4"></path>
+                                    <path d="M16 2v4"></path>
+                                    <path d="M3 10h18"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="feature-title">Akıllı program akışı</div>
+                                <div class="feature-copy">Haftalık planlama, uygun derslik seçimi ve ders saati kontrolü tek akışta ilerler.</div>
+                            </div>
+                        </div>
+
+                        <div class="feature-card">
+                            <div class="feature-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 2l7 4v6c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-4z"></path>
+                                    <path d="m9.5 12 1.7 1.7 3.8-3.8"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="feature-title">Güvenli rol erişimi</div>
+                                <div class="feature-copy">Admin, öğretim elemanı ve öğrenci panelleri tek giriş mantığı ile korunur.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hero-bottom">
+                    <div class="status-row">
+                        <span class="status-pill">
+                            <span class="status-dot"></span>
+                            Oturum yönetimi aktif
+                        </span>
+                        <span class="status-pill">Merkezi erişim</span>
+                        <span class="status-pill">Ders ve talep entegrasyonu</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="form-panel">
+                <div class="form-wrap">
+                    <h2 class="panel-title">Hesabınıza girin</h2>
+                    <p class="panel-copy">
+                        Yetkili kullanıcı bilgilerinizle devam edin.
+                        Sistem sizi doğrudan rolünüze uygun ekrana yönlendirecek.
+                    </p>
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="error-list">
+                            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <div class="error">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="9"></circle>
+                                        <path d="M12 8v5"></path>
+                                        <path d="M12 16h.01"></path>
+                                    </svg>
+                                    <span>@error.ErrorMessage</span>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <form method="post" asp-action="Login" asp-controller="Account">
+                        <div class="field">
+                            <div class="field-label">
+                                <span>E-posta</span>
+                            </div>
+                            <div class="input-shell">
+                                <span class="leading-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M4 6h16v12H4z"></path>
+                                        <path d="m4 8 8 6 8-6"></path>
+                                    </svg>
+                                </span>
+                                <input type="email" name="eposta" placeholder="admin@uni.edu.tr" autocomplete="username" required />
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <div class="field-label">
+                                <span>Şifre</span>
+                            </div>
+                            <div class="input-shell">
+                                <span class="leading-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="4" y="11" width="16" height="9" rx="2"></rect>
+                                        <path d="M8 11V8a4 4 0 0 1 8 0v3"></path>
+                                    </svg>
+                                </span>
+                                <input id="password-input" type="password" name="sifre" placeholder="Parolanizi girin" autocomplete="current-password" required />
+                                <button type="button" class="toggle-password" onclick="togglePassword()" aria-label="Şifreyi göster veya gizle">
+                                    <svg id="toggle-password-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-foot">
+                            <div class="trust-note">
+                                <span class="trust-dot"></span>
+                                <span>Güvenli oturum ve aktif kullanıcı kontrolü</span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="submit-btn">Giriş Yap</button>
+                    </form>
+
+                    <div class="helper-grid">
+                        <div class="helper-card">
+                            <div class="helper-head">
+                                <div class="helper-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+                                        <path d="M8 2v4"></path>
+                                        <path d="M16 2v4"></path>
+                                    </svg>
+                                </div>
+                                <div class="helper-title">Demo hesap</div>
+                            </div>
+                            <div class="helper-copy">
+                                <strong>admin@uni.edu.tr</strong><br />
+                                <strong>Admin123!</strong>
+                            </div>
+                        </div>
+
+                        <div class="helper-card">
+                            <div class="helper-head">
+                                <div class="helper-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 2l7 4v6c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-4z"></path>
+                                    </svg>
+                                </div>
+                                <div class="helper-title">Erişim modeli</div>
+                            </div>
+                            <div class="helper-copy">
+                                Tek giriş, rol bazlı yönlendirme ve merkezi planlama akışı.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="footer-note">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4 19h16"></path>
+                            <path d="M5 19V8l7-4 7 4v11"></path>
+                            <path d="M9 11h6"></path>
+                            <path d="M9 15h6"></path>
+                        </svg>
+                        <span>DERSMATIK | Akademik planlama ve yönetim için profesyonel giriş noktası</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        function togglePassword() {
+            const input = document.getElementById('password-input');
+            const icon = document.getElementById('toggle-password-icon');
+            if (!input || !icon) return;
+
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+
+            icon.innerHTML = isPassword
+                ? '<path d="M3 3l18 18"></path><path d="M10.6 10.7a3 3 0 0 0 4.2 4.2"></path><path d="M9.9 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.7 17.7 0 0 1-4 4.9"></path><path d="M6.6 6.7C3.7 8.5 2 12 2 12a18.8 18.8 0 0 0 6 6"></path>'
+                : '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"></path><circle cx="12" cy="12" r="3"></circle>';
+        }
+    </script>
+</body>
+</html>

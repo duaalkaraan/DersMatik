@@ -1,0 +1,329 @@
+@using DersMatik.Models
+@{
+    var userName = Context.Session.GetString("UserName") ?? "Admin";
+    var userInitial = userName.Length > 0 ? userName[0].ToString().ToUpper() : "A";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="~/css/app-theme.css" asp-append-version="true" />
+    <script>
+        (function () {
+            var savedTheme = localStorage.getItem('dersmatik-theme');
+            var theme = savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.dataset.theme = theme;
+        })();
+    </script>
+    <title>@ViewData["Title"] — DERSMATİK Admin</title>
+    <style>
+        *{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;background:#EEF2F8;min-height:100vh}
+        .app{display:flex;min-height:100vh}
+        .sidebar{width:220px;background:#0B1A3E;display:flex;flex-direction:column;flex-shrink:0;position:fixed;top:0;bottom:0;left:0;z-index:100}
+        .sb-logo{padding:18px 16px 14px;border-bottom:0.5px solid rgba(255,255,255,0.08)}
+        .sb-logo-row{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+        .sb-icon{width:32px;height:32px;background:#2563C4;border-radius:8px;display:flex;align-items:center;justify-content:center}
+        .sb-title{color:#fff;font-size:15px;font-weight:500;letter-spacing:-.3px}
+        .sb-sub{color:rgba(255,255,255,0.3);font-size:10px}
+        .donem{background:rgba(37,99,196,0.2);border:0.5px solid rgba(37,99,196,0.4);border-radius:6px;padding:5px 9px;color:#7EB3F7;font-size:10.5px;display:flex;align-items:center;gap:6px}
+        .donem-dot{width:6px;height:6px;border-radius:50%;background:#4A90D9;animation:pulse 2s infinite}
+        @@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+        .nav{padding:10px 0 4px;flex:1;overflow-y:auto}
+        .nav::-webkit-scrollbar{width:3px}.nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1)}
+        .nav-lbl{color:rgba(255,255,255,0.2);font-size:9px;font-weight:500;padding:8px 16px 5px;letter-spacing:.08em;text-transform:uppercase}
+        .ni{display:flex;align-items:center;gap:9px;padding:7px 16px;cursor:pointer;color:rgba(255,255,255,0.45);position:relative;transition:all .12s;user-select:none;text-decoration:none}
+        .ni:hover{color:rgba(255,255,255,0.8);background:rgba(255,255,255,0.05)}
+        .ni.active{color:#fff;background:rgba(37,99,196,0.22)}
+        .ni.active::before{content:'';position:absolute;left:0;top:4px;bottom:4px;width:3px;background:#4A90D9;border-radius:0 3px 3px 0}
+        .ni svg{width:14px;height:14px;flex-shrink:0}
+        .nbadge{margin-left:auto;background:#DC2626;color:#fff;font-size:9px;padding:1px 5px;border-radius:8px}
+        .nbadge.blue{background:#2563C4}
+        .sb-user{padding:12px 16px;border-top:0.5px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:9px}
+        .sb-av{width:30px;height:30px;border-radius:50%;background:#2563C4;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:500}
+        .sb-uname{color:#fff;font-size:12px;font-weight:500}
+        .sb-urole{color:rgba(255,255,255,0.3);font-size:10px}
+        .main{flex:1;display:flex;flex-direction:column;background:#EEF2F8;margin-left:220px;min-height:100vh}
+        .topbar{background:#fff;border-bottom:0.5px solid #DDE3EE;padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:sticky;top:0;z-index:50}
+        .tb-title{font-size:14px;font-weight:500;color:#0B1A3E}
+        .tb-crumb{font-size:10px;color:#94A3B8;margin-top:1px}
+        .tb-right{display:flex;align-items:center;gap:7px}
+        .tb-btn{width:32px;height:32px;border-radius:7px;border:0.5px solid #DDE3EE;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;color:#64748B;text-decoration:none}
+        .tb-btn svg{width:14px;height:14px}
+        .ndot{width:6px;height:6px;background:#DC2626;border-radius:50%;position:absolute;top:5px;right:5px;border:1.5px solid #fff}
+        .tb-av{width:32px;height:32px;border-radius:50%;background:#0B1A3E;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:500;cursor:pointer}
+        .content{flex:1;padding:16px 20px;overflow-y:auto}
+        .ph{border-radius:12px;padding:16px 20px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+        .ph-left{display:flex;align-items:center;gap:12px}
+        .ph-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+        .ph-icon svg{width:20px;height:20px}
+        .ph-title{font-size:15px;font-weight:500;line-height:1.2}
+        .ph-sub{font-size:11px;opacity:.75;margin-top:2px}
+        .ph-actions{display:flex;gap:7px;align-items:center}
+        .card{background:#fff;border:0.5px solid #DDE3EE;border-radius:12px;padding:16px;margin-bottom:12px}
+        .card-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+        .card-ttl{font-size:12px;font-weight:500;color:#0B1A3E;display:flex;align-items:center;gap:6px}
+        .card-sub{font-size:10.5px;color:#94A3B8;margin-top:1px}
+        .card-act{font-size:11px;color:#2563C4;cursor:pointer;font-weight:500;text-decoration:none}
+        .sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:14px}
+        .sc{background:#fff;border:0.5px solid #DDE3EE;border-radius:12px;padding:14px;position:relative;overflow:hidden}
+        .sc-bar{position:absolute;top:0;left:0;right:0;height:3px}
+        .sc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+        .sc-lbl{font-size:10px;color:#94A3B8;font-weight:500;line-height:1.4}
+        .sc-ico{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center}
+        .sc-ico svg{width:14px;height:14px}
+        .sc-num{font-size:24px;font-weight:500;color:#0B1A3E}
+        .sc-foot{font-size:10px;color:#94A3B8;margin-top:4px}
+        .sc-foot b{color:#15803D}.sc-foot b.w{color:#B45309}.sc-foot b.d{color:#DC2626}
+        .ctag{font-size:9.5px;padding:2px 7px;border-radius:4px;font-weight:500}
+        .ctag-amber{background:#FEF3C7;color:#92400E}
+        .ctag-blue{background:#DBEAFE;color:#1E40AF}
+        .ctag-green{background:#DCFCE7;color:#166534}
+        .ctag-red{background:#FEE2E2;color:#991B1B}
+        .spill{display:inline-block;padding:2px 7px;border-radius:4px;font-size:9.5px;font-weight:500}
+        .s-ok{background:#DCFCE7;color:#166534}.s-warn{background:#FEF3C7;color:#92400E}
+        .s-full{background:#FEE2E2;color:#991B1B}.s-sys{background:#F1F5F9;color:#475569}
+        .s-blue{background:#DBEAFE;color:#1E40AF}
+        .pill{display:inline-block;padding:1px 6px;border-radius:4px;font-size:9.5px;font-weight:500}
+        .pill-b{background:#DBEAFE;color:#1E40AF}.pill-a{background:#FEF3C7;color:#92400E}.pill-g{background:#DCFCE7;color:#166534}
+        .tbl{width:100%;border-collapse:collapse}
+        .tbl th{font-size:9.5px;color:#94A3B8;font-weight:500;text-align:left;padding:6px 8px;border-bottom:0.5px solid #DDE3EE;text-transform:uppercase;letter-spacing:.05em;background:#F8FAFC}
+        .tbl td{font-size:11px;color:#1E293B;padding:8px;border-bottom:0.5px solid #F1F4F9;vertical-align:middle}
+        .tbl tr:last-child td{border:none}
+        .tbl tr:hover td{background:#F8FAFC}
+        .act-btn{background:none;border:0.5px solid #DDE3EE;border-radius:5px;padding:3px 8px;font-size:10px;cursor:pointer;color:#475569;font-family:inherit;margin-left:3px}
+        .act-btn.edit{color:#1E40AF;border-color:#BFDBFE;background:#F8FBFF}
+        .act-btn.del{color:#991B1B;border-color:#FEE2E2;background:#FFF8F8}
+        .act-btn:hover{opacity:.8}
+        .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+        .form-group{display:flex;flex-direction:column;gap:4px}
+        .form-group.full{grid-column:1/-1}
+        .flbl{font-size:10.5px;font-weight:500;color:#475569}
+        .finput{border:0.5px solid #DDE3EE;border-radius:7px;padding:7px 10px;font-size:11.5px;color:#1E293B;background:#fff;outline:none;font-family:inherit;transition:border .12s,box-shadow .12s;width:100%}
+        .finput:focus{border-color:#2563C4;box-shadow:0 0 0 2px rgba(37,99,196,0.1)}
+        select.finput{cursor:pointer}
+        .btn-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+        .btn{border:none;border-radius:7px;padding:7px 14px;font-size:11.5px;font-weight:500;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+        .btn-navy{background:#0B1A3E;color:#fff}.btn-navy:hover{background:#162B5C}
+        .btn-blue{background:#2563C4;color:#fff}.btn-blue:hover{background:#1D4ED8}
+        .btn-slate{background:#475569;color:#fff}.btn-slate:hover{background:#334155}
+        .btn-red{background:#991B1B;color:#fff}.btn-red:hover{background:#7F1D1D}
+        .btn-ghost{background:#fff;color:#475569;border:0.5px solid #DDE3EE}.btn-ghost:hover{background:#F8FAFC}
+        .btn-green{background:#15803D;color:#fff}.btn-green:hover{background:#166534}
+        .search-bar{display:flex;gap:7px;margin-bottom:14px}
+        .sinput{flex:1;border:0.5px solid #DDE3EE;border-radius:7px;padding:7px 10px;font-size:11.5px;color:#1E293B;background:#fff;outline:none;font-family:inherit}
+        .sinput:focus{border-color:#2563C4}
+        .sfilter{border:0.5px solid #DDE3EE;border-radius:7px;padding:7px 10px;font-size:11px;color:#475569;background:#fff;outline:none;font-family:inherit;cursor:pointer}
+        .g2{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}
+        .ti{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:0.5px solid #F1F4F9}
+        .ti:last-child{border:none;padding-bottom:0}
+        .tav{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;flex-shrink:0}
+        .tinfo{flex:1;min-width:0}
+        .tname{font-size:11.5px;font-weight:500;color:#0B1A3E}
+        .tdesc{font-size:10.5px;color:#94A3B8;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .ttime{font-size:10px;color:#CBD5E1;margin-bottom:3px;text-align:right}
+        .tbtns{display:flex;gap:4px}
+        .bok{background:#DCFCE7;color:#166534;border:none;border-radius:5px;padding:3px 9px;font-size:10.5px;cursor:pointer;font-weight:500}
+        .bred{background:#FEE2E2;color:#991B1B;border:none;border-radius:5px;padding:3px 9px;font-size:10.5px;cursor:pointer;font-weight:500}
+        .di{display:flex;gap:10px;padding:8px 0;border-bottom:0.5px solid #F1F4F9}
+        .di:last-child{border:none;padding-bottom:0}
+        .ddot{width:7px;height:7px;border-radius:50%;margin-top:4px;flex-shrink:0}
+        .dtitle{font-size:11.5px;font-weight:500;color:#0B1A3E;margin-bottom:2px}
+        .dtime{font-size:10px;color:#CBD5E1}
+        .pr{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+        .pr:last-child{margin-bottom:0}
+        .prlbl{font-size:10.5px;color:#475569;width:100px;flex-shrink:0}
+        .prbg{flex:1;height:6px;background:#E2E8F0;border-radius:3px;overflow:hidden}
+        .prbar{height:100%;border-radius:3px}
+        .prval{font-size:10.5px;font-weight:500;color:#0B1A3E;width:28px;text-align:right}
+        .wbanner{background:#FFFBEB;border:0.5px solid #FCD34D;border-radius:9px;padding:9px 13px;display:flex;align-items:center;gap:9px;margin-bottom:14px}
+        .wico{width:24px;height:24px;background:#FDE68A;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+        .wico svg{width:12px;height:12px}
+        .wtxt{flex:1;font-size:10.5px;color:#92400E}
+        .wtxt strong{display:block;font-weight:500;margin-bottom:1px}
+        .wlink{font-size:10px;color:#B45309;cursor:pointer;font-weight:500;text-decoration:none}
+        .log-item{display:flex;gap:11px;padding:10px 0;border-bottom:0.5px solid #F1F4F9}
+        .log-item:last-child{border:none}
+        .log-line{display:flex;flex-direction:column;align-items:center}
+        .log-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:2px}
+        .log-vline{width:1px;flex:1;background:#E2E8F0;min-height:18px;margin-top:3px}
+        .log-body{flex:1}
+        .log-title{font-size:11.5px;font-weight:500;color:#0B1A3E}
+        .log-desc{font-size:10.5px;color:#64748B;margin-top:2px;line-height:1.5}
+        .log-meta{display:flex;align-items:center;gap:7px;margin-top:4px;flex-wrap:wrap}
+        .log-time{font-size:9.5px;color:#CBD5E1}
+        .duy-card{border:0.5px solid #DDE3EE;border-radius:10px;padding:13px 14px;margin-bottom:8px;position:relative;background:#fff}
+        .acil-bar{position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:10px 0 0 10px}
+        .duy-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:6px}
+        .duy-title{font-size:12px;font-weight:500;color:#0B1A3E;margin-bottom:3px}
+        .duy-body{font-size:11px;color:#64748B;line-height:1.5;margin-bottom:6px}
+        .duy-foot{display:flex;align-items:center;gap:6px}
+        .duy-acts{display:flex;gap:4px;flex-shrink:0}
+        .sched-wrap{overflow-x:auto}
+        .sched-tbl{width:100%;border-collapse:collapse;min-width:480px}
+        .sched-tbl th{font-size:10px;font-weight:500;color:#94A3B8;padding:6px;border-bottom:0.5px solid #DDE3EE;text-align:center;background:#F8FAFC;text-transform:uppercase;letter-spacing:.04em}
+        .sched-tbl th:first-child{text-align:left;width:76px}
+        .sched-tbl td{padding:4px;border-bottom:0.5px solid #F1F4F9;text-align:center;vertical-align:middle}
+        .sched-tbl td:first-child{color:#94A3B8;font-size:9.5px;text-align:left;padding-left:6px;white-space:nowrap}
+        .sched-tbl tr:hover td{background:#F8FAFC}
+        .cell{padding:4px 6px;border-radius:6px;font-size:9.5px;font-weight:500;display:inline-block;line-height:1.3;cursor:pointer;min-width:60px}
+        .cell-blue{background:#EFF6FF;color:#1E40AF;border:0.5px solid #BFDBFE}
+        .cell-green{background:#F0FDF4;color:#166534;border:0.5px solid #BBF7D0}
+        .cell-amber{background:#FFFBEB;color:#92400E;border:0.5px solid #FDE68A}
+        .fchain{display:flex;align-items:center;gap:6px;padding:10px 12px;background:#F8FAFC;border:0.5px solid #DDE3EE;border-radius:8px;margin-bottom:12px;flex-wrap:wrap}
+        .fchain label{font-size:9.5px;color:#94A3B8;font-weight:500;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+        .fchain .arr{font-size:11px;color:#CBD5E1}
+        .modal-overlay{position:fixed;inset:0;background:rgba(11,26,62,0.45);display:none;align-items:center;justify-content:center;z-index:200}
+        .modal-overlay.open{display:flex}
+        .modal{background:#fff;border-radius:13px;padding:20px;width:460px;max-height:90vh;overflow-y:auto;border:0.5px solid #DDE3EE}
+        .modal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+        .modal-ttl{font-size:13px;font-weight:500;color:#0B1A3E}
+        .modal-close{width:26px;height:26px;border-radius:6px;border:0.5px solid #DDE3EE;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#94A3B8;font-size:14px;line-height:1}
+        .modal-close:hover{background:#F8FAFC}
+        .info-box{border-radius:7px;padding:9px 11px;font-size:10.5px;margin-bottom:12px}
+        .info-blue{background:#EFF6FF;border:0.5px solid #BFDBFE;color:#1E40AF}
+        .info-amber{background:#FFFBEB;border:0.5px solid #FDE68A;color:#92400E}
+        .info-red{background:#FFF5F5;border:0.5px solid #FEE2E2;color:#991B1B}
+        .info-green{background:#F0FDF4;border:0.5px solid #BBF7D0;color:#166534}
+        .alert{border-radius:8px;padding:9px 13px;font-size:11px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+        .alert-success{background:#F0FDF4;border:0.5px solid #BBF7D0;color:#166534}
+        .alert-error{background:#FFF5F5;border:0.5px solid #FEE2E2;color:#991B1B}
+        textarea.finput{resize:vertical}
+    </style>
+</head>
+<body>
+<div class="app">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="sb-logo">
+            <div class="sb-logo-row">
+                <div class="sb-icon">
+                    <svg viewBox="0 0 20 20" fill="none"><rect x="2" y="2" width="7" height="7" rx="2" fill="white" opacity=".95"/><rect x="11" y="2" width="7" height="7" rx="2" fill="white" opacity=".6"/><rect x="2" y="11" width="7" height="7" rx="2" fill="white" opacity=".6"/><rect x="11" y="11" width="7" height="7" rx="2" fill="white" opacity=".3"/></svg>
+                </div>
+                <div>
+                    <div class="sb-title">DERSMATİK</div>
+                    <div class="sb-sub">Admin Paneli v2.0</div>
+                </div>
+            </div>
+            <div class="donem">
+                <span class="donem-dot"></span>
+                @(ViewBag.AktifDonemAd ?? "Aktif Dönem Yok")
+            </div>
+        </div>
+        <div class="nav">
+            <div class="nav-lbl">Ana Menü</div>
+            <a class="ni @(currentAction == "Index" ? "active" : "")" href="@Url.Action("Index", "Admin")">
+                <svg viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1.2" fill="currentColor" opacity=".9"/><rect x="9" y="1" width="6" height="6" rx="1.2" fill="currentColor" opacity=".9"/><rect x="1" y="9" width="6" height="6" rx="1.2" fill="currentColor" opacity=".9"/><rect x="9" y="9" width="6" height="6" rx="1.2" fill="currentColor" opacity=".35"/></svg>
+                Dashboard
+            </a>
+            <a class="ni @(currentAction == "DersProgrami" ? "active" : "")" href="@Url.Action("DersProgrami", "Admin")">
+                <svg viewBox="0 0 16 16" fill="none"><rect x="1.5" y="2" width="13" height="12" rx="1.5" stroke="currentColor" stroke-width="1.2"/><line x1="1.5" y1="6" x2="14.5" y2="6" stroke="currentColor" stroke-width="1"/><line x1="5" y1="2" x2="5" y2="6" stroke="currentColor" stroke-width="1"/><line x1="9" y1="2" x2="9" y2="6" stroke="currentColor" stroke-width="1"/></svg>
+                Ders Programı
+            </a>
+            <a class="ni @(currentAction == "Dersler" ? "active" : "")" href="@Url.Action("Dersler", "Admin")">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M2 13V5l6-3 6 3v8" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><rect x="5" y="8" width="6" height="8" rx="1" stroke="currentColor" stroke-width="1.2"/></svg>
+                Ders Yönetimi
+            </a>
+            <a class="ni @(currentAction == "OgretimYuku" ? "active" : "")" href="@Url.Action("OgretimYuku", "Admin")">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M4 2.5h8v11H4z" stroke="currentColor" stroke-width="1.2"/><path d="M6 6h4M6 9h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                Öğretim Yükü
+            </a>
+            <a class="ni @(currentAction == "Derslikler" ? "active" : "")" href="@Url.Action("Derslikler", "Admin")">
+                <svg viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><line x1="8" y1="13" x2="8" y2="15" stroke="currentColor" stroke-width="1.2"/><line x1="5" y1="15" x2="11" y2="15" stroke="currentColor" stroke-width="1.2"/></svg>
+                Derslikler
+            </a>
+            <a class="ni @(currentAction == "Kullanicilar" ? "active" : "")" href="@Url.Action("Kullanicilar", "Admin")">
+                <svg viewBox="0 0 16 16" fill="none"><circle cx="5.5" cy="5" r="2.8" stroke="currentColor" stroke-width="1.2"/><path d="M1 13.5c0-2.49 2.01-4.5 4.5-4.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.2"/><line x1="12" y1="8.2" x2="12" y2="11.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><line x1="10.2" y1="10" x2="13.8" y2="10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                Kullanıcılar
+            </a>
+            
+            @if (Context.Session.GetString("UserRole") == "ÖğretimElemanı")
+            {
+                <div class="nav-lbl">Panel</div>
+                <a class="ni @(currentAction == "Index" ? "active" : "")" href="@Url.Action("Index", "Ogretim")">
+                    <svg viewBox="0 0 16 16" fill="none"><path d="M8 1.5l6 4.5V14a1 1 0 01-1 1H3a1 1 0 01-1-1V6l6-4.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+                    Panelim
+                </a>
+            }
+            <a class="ni @(currentAction == "Talepler" ? "active" : "")" href="@Url.Action("Talepler", "Admin")">
+                <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2"/><line x1="8" y1="5" x2="8" y2="8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="11" r=".9" fill="currentColor"/></svg>
+                Talepler
+                @if (ViewBag.BekleyenTalepSayisi > 0)
+                {
+                    <span class="nbadge">@ViewBag.BekleyenTalepSayisi</span>
+                }
+            </a>
+            <div class="nav-lbl">Sistem</div>
+            <a class="ni @(currentAction == "Duyurular" ? "active" : "")" href="@Url.Action("Duyurular", "Admin")">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M3 5h10M3 8h7M3 11h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                Duyurular
+                @if (ViewBag.DuyuruSayisi > 0)
+                {
+                    <span class="nbadge blue">@ViewBag.DuyuruSayisi</span>
+                }
+            </a>
+            <a class="ni @(currentAction == "LogKayitlari" ? "active" : "")" href="@Url.Action("LogKayitlari", "Admin")">
+                <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="1" width="12" height="14" rx="1.5" stroke="currentColor" stroke-width="1.2"/><line x1="5" y1="5" x2="11" y2="5" stroke="currentColor" stroke-width="1"/><line x1="5" y1="8" x2="11" y2="8" stroke="currentColor" stroke-width="1"/><line x1="5" y1="11" x2="9" y2="11" stroke="currentColor" stroke-width="1"/></svg>
+                Log Kayıtları
+            </a>
+            <a class="ni @(currentAction == "Donemler" ? "active" : "")" href="@Url.Action("Donemler", "Admin")">
+                <svg viewBox="0 0 16 16" fill="none"><rect x="1.5" y="3" width="13" height="11" rx="1.5" stroke="currentColor" stroke-width="1.2"/><line x1="1.5" y1="7" x2="14.5" y2="7" stroke="currentColor" stroke-width="1"/><line x1="5" y1="1.5" x2="5" y2="5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><line x1="11" y1="1.5" x2="11" y2="5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                Dönem Yönetimi
+            </a>
+            <a class="ni @(currentAction == "Ayarlar" ? "active" : "")" href="@Url.Action("Ayarlar", "Admin")">
+                <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 1.5v1.2M8 13.3v1.2M1.5 8h1.2M13.3 8h1.2M3.4 3.4l.85.85M11.75 11.75l.85.85M3.4 12.6l.85-.85M11.75 4.25l.85-.85" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                Ayarlar
+            </a>
+        </div>
+        <div class="sb-user">
+            <div class="sb-av">@userInitial</div>
+            <div>
+                <div class="sb-uname">@userName</div>
+                <div class="sb-urole">@Context.Session.GetString("UserRole")</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <div class="topbar">
+            <div>
+                <div class="tb-title">@(ViewData["PageTitle"] ?? ViewData["Title"])</div>
+                <div class="tb-crumb">Ana Sayfa / @(ViewData["PageTitle"] ?? ViewData["Title"])</div>
+            </div>
+            <div class="tb-right">
+                <a class="tb-btn" href="@Url.Action("Duyurular", "Admin")">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M8 1.5a5 5 0 015 5c0 2.5-1 4-1 4H4s-1-1.5-1-4a5 5 0 015-5z"/><path d="M6.5 13.5a1.5 1.5 0 003 0" stroke-linecap="round"/></svg>
+                    @if (ViewBag.DuyuruSayisi > 0) { <div class="ndot"></div> }
+                </a>
+                <button type="button" class="tb-btn theme-toggle" data-theme-toggle>
+                    <span class="theme-icon"></span>
+                    <span class="theme-label">Koyu mod</span>
+                </button>
+                <div class="tb-av">@userInitial</div>
+                <a href="@Url.Action("Logout", "Account")" class="btn btn-ghost" style="font-size:10.5px;padding:4px 10px">Çıkış</a>
+            </div>
+        </div>
+
+        <div class="content">
+            @if (TempData["Basari"] != null)
+            {
+                <div class="alert alert-success">✓ @TempData["Basari"]</div>
+            }
+            @if (TempData["Hata"] != null)
+            {
+                <div class="alert alert-error">✕ @TempData["Hata"]</div>
+            }
+
+            @RenderBody()
+        </div>
+    </div>
+</div>
+
+<script src="~/js/app-theme.js" asp-append-version="true"></script>
+@RenderSection("Scripts", required: false)
+@RenderSection("Modals", required: false)
+</body>
+</html>

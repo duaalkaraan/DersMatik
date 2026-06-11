@@ -1,0 +1,272 @@
+@{
+    Layout = "~/Views/Shared/_OgretimLayout.cshtml";
+    ViewData["Title"] = "Panel";
+    ViewData["PageTitle"] = "Ana Sayfa / Panel";
+
+    var kullanici = ViewBag.Kullanici as DersMatik.Models.Kullanici;
+    var dersler = ViewBag.Dersler as List<DersMatik.Models.Ders> ?? new List<DersMatik.Models.Ders>();
+    var program = ViewBag.Program as List<DersMatik.Models.DersSaati> ?? new List<DersMatik.Models.DersSaati>();
+    var talepler = ViewBag.Talepler as List<DersMatik.Models.Talep> ?? new List<DersMatik.Models.Talep>();
+    var duyurular = ViewBag.Duyurular as List<DersMatik.Models.Duyuru> ?? new List<DersMatik.Models.Duyuru>();
+
+    var aktifDersSayisi = dersler.Count(d => d.Durum == DersMatik.Models.DersDurum.Aktif);
+    var bekleyenTalepSayisi = talepler.Count(t => t.Durum == DersMatik.Models.TalepDurum.Bekliyor);
+    var reddedilenTalepSayisi = talepler.Count(t => t.Durum == DersMatik.Models.TalepDurum.SistemReddetti || t.Durum == DersMatik.Models.TalepDurum.AdminReddetti);
+    
+    // 1. TOPLAM DERS SAATİ
+    var haftalikSaat = program.Sum(p => p.SureSaat);
+    var farkliDersSaati = program.Count;
+    
+    // 2. UNVANA GÖRE DİNAMİK DERS YÜKÜ HESAPLAMASI (YÖK STANDARDI)
+    int maasKarsiligiLimit = 12; // Varsayılan
+    
+    // TAKTİK: Ayrı bir unvan sütunu yoksa, doğrudan AdSoyad'ın içinde "Prof", "Dr" kelimeleri geçiyor mu diye bakıyoruz!
+    string isimVeUnvan = $"{kullanici?.Unvan} {kullanici?.AdSoyad}".Trim();
+    if (string.IsNullOrWhiteSpace(isimVeUnvan))
+    {
+        isimVeUnvan = kullanici?.AdSoyad ?? "";
+    }
+
+    if (isimVeUnvan.Contains("Prof") || isimVeUnvan.Contains("Doç") || isimVeUnvan.Contains("Dr"))
+    {
+        maasKarsiligiLimit = 10;
+    }
+    else if (isimVeUnvan.Contains("Arş") || isimVeUnvan.Contains("Araştırma"))
+    {
+        maasKarsiligiLimit = 0; // Arş. Gör. zorunlu ders yükü yoktur
+    }
+    else
+    {
+        maasKarsiligiLimit = 12; // Öğretim Görevlisi vb.
+    }
+
+    int gerceklesenMaasKarsiligi = Math.Min(haftalikSaat, maasKarsiligiLimit);
+    int ekDers = haftalikSaat > maasKarsiligiLimit ? haftalikSaat - maasKarsiligiLimit : 0;
+    
+    // Araştırma görevlisi ise tüm girdiği dersler limit üstüdür
+    if (maasKarsiligiLimit == 0)
+    {
+        gerceklesenMaasKarsiligi = 0;
+        ekDers = haftalikSaat;
+    }
+}
+
+<div class="teacher-dashboard">
+<div class="teacher-hero">
+    <div class="teacher-hero__group">
+        <div class="teacher-hero__icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </div>
+        <div>
+            <div style="font-size:16px; font-weight:600;">Hoş Geldiniz, @(kullanici?.AdSoyad?.Split(' ')[0] ?? "Öğretim Elemanı")</div>
+            <div style="font-size:11px; opacity:0.8;">· @(string.IsNullOrEmpty(isimVeUnvan) ? "Öğretim Elemanı" : isimVeUnvan) Paneli</div>
+        </div>
+    </div>
+    <a href="@Url.Action("Taleplerim", "Ogretim")" class="teacher-hero__action">+ Yeni Talep</a>
+</div>
+
+<div class="sgrid">
+    <div class="sc">
+        <div class="sc-bar" style="background:#3b82f6"></div>
+        <div class="sc-top"><span class="sc-lbl">AKTİF<br>DERSLERİM</span><div class="sc-ico" style="background:#EFF6FF; color:#3b82f6"><i class="bi bi-book"></i></div></div>
+        <div class="sc-num">@aktifDersSayisi</div>
+        <div class="sc-foot"><b style="color:#10b981">@aktifDersSayisi aktif</b> ders kaydı</div>
+    </div>
+    <div class="sc">
+        <div class="sc-bar" style="background:#f59e0b"></div>
+        <div class="sc-top"><span class="sc-lbl">BEKLEYEN<br>TALEPLER</span><div class="sc-ico" style="background:#FFFBEB; color:#f59e0b"><i class="bi bi-clock"></i></div></div>
+        <div class="sc-num">@bekleyenTalepSayisi</div>
+        <div class="sc-foot"><b class="d">@reddedilenTalepSayisi reddedilen</b> talep</div>
+    </div>
+    <div class="sc">
+        <div class="sc-bar" style="background:#10b981"></div>
+        <div class="sc-top"><span class="sc-lbl">HAFTALIK<br>SAAT</span><div class="sc-ico" style="background:#F0FDF4; color:#10b981"><i class="bi bi-plus-lg"></i></div></div>
+        <div class="sc-num">@haftalikSaat</div>
+        <div class="sc-foot"><b style="color:#10b981">@farkliDersSaati</b> farklı oturum</div>
+    </div>
+    <div class="sc">
+        <div class="sc-bar" style="background:#8b5cf6"></div>
+        <div class="sc-top"><span class="sc-lbl">MESAJ /<br>DUYURU</span><div class="sc-ico" style="background:#F5F3FF; color:#8b5cf6"><i class="bi bi-envelope"></i></div></div>
+        <div class="sc-num">@duyurular.Count</div>
+        <div class="sc-foot"><b style="color:#10b981">Sistem</b> duyuruları</div>
+    </div>
+</div>
+
+<!-- DİNAMİK DERS YÜKÜ MODÜLÜ -->
+<div class="card teacher-load-card" style="margin-bottom: 14px;">
+    <div class="card-hd border-bottom pb-3 mb-3">
+        <span class="card-ttl" style="font-size: 13px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" style="margin-right:6px;"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>
+            Ders Yükü Analizi <span style="font-size: 10px; background:#f1f5f9; padding:2px 6px; border-radius:4px; margin-left:6px; color:#475569;">Kilis 7 Aralık Üni. Mevzuatı</span>
+        </span>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px;">
+        <div style="flex:1;">
+            <p style="font-size: 11px; line-height: 1.5; margin-bottom:12px;">
+                Unvanınıza <strong>(@(string.IsNullOrEmpty(isimVeUnvan) ? "Belirtilmedi" : isimVeUnvan))</strong> göre haftalık yasal maaş karşılığı zorunlu ders yükünüz <strong>@maasKarsiligiLimit saattir.</strong>
+                Bu saatin üzerindeki ders atamalarınız sistem tarafından <strong>Ek Ders</strong> olarak hesaplanacaktır.
+            </p>
+            <div class="teacher-progress">
+                <div style="background:#10b981; width:@Math.Min(100, (gerceklesenMaasKarsiligi * 100) / (maasKarsiligiLimit > 0 ? maasKarsiligiLimit : 1))%;" title="Maaş Karşılığı"></div>
+                @if (ekDers > 0)
+                {
+                    <div style="background:#f59e0b; width:@((ekDers * 100) / 10)%;" title="Ek Ders"></div>
+                }
+            </div>
+            <div class="teacher-progress-labels">
+                <span>0</span><span>MAAŞ KARŞILIĞI LİMİTİ (@maasKarsiligiLimit)</span><span>+</span>
+            </div>
+        </div>
+        <div class="teacher-metrics">
+            <div class="teacher-metric">
+                <div class="teacher-metric__num">@haftalikSaat</div>
+                <div class="teacher-metric__lbl">TOPLAM</div>
+            </div>
+            <div class="teacher-metric teacher-metric--green">
+                <div class="teacher-metric__num">@gerceklesenMaasKarsiligi</div>
+                <div class="teacher-metric__lbl">ZORUNLU</div>
+            </div>
+            <div class="teacher-metric teacher-metric--amber">
+                <div class="teacher-metric__num">@ekDers</div>
+                <div class="teacher-metric__lbl">EK DERS</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="g2">
+    <!-- SOL: Haftalık Ders Programı (Genişletilmiş Saatler: 08:00 - 19:00) -->
+    <div class="card">
+        <div class="card-hd">
+            <span class="card-ttl">Şahsi Ders Programım</span>
+        </div>
+        <div class="sched-wrap">
+            <table class="sched-tbl">
+                <thead>
+                    <tr>
+                        <th>SAAT</th>
+                        <th>PAZARTESİ</th>
+                        <th>SALI</th>
+                        <th>ÇARŞAMBA</th>
+                        <th>PERŞEMBE</th>
+                        <th>CUMA</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        // Saatler 08:00'den 19:00'a kadar genişletildi!
+                        var saatler = new[] { "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00" };
+                        var gunler = new[] { DersMatik.Models.Gun.Pazartesi, DersMatik.Models.Gun.Salı, DersMatik.Models.Gun.Çarşamba, DersMatik.Models.Gun.Perşembe, DersMatik.Models.Gun.Cuma };
+
+                        foreach (var saatStr in saatler)
+                        {
+                            var mevcutSaat = TimeSpan.Parse(saatStr + ":00");
+                            <tr>
+                                <td>@saatStr</td>
+                                @foreach (var gun in gunler)
+                                {
+                                    // Çoklu saat mantığı burada da aynen çalışıyor
+                                    var dersSaati = program.FirstOrDefault(p => p.Gun == gun && p.BaslangicSaati <= mevcutSaat && mevcutSaat < p.BaslangicSaati.Add(TimeSpan.FromHours(p.SureSaat)));
+                                    <td>
+                                        @if (dersSaati != null)
+                                        {
+                                            bool ilkSaatMi = dersSaati.BaslangicSaati == mevcutSaat;
+                                            int kacinciSaat = (int)(mevcutSaat - dersSaati.BaslangicSaati).TotalHours + 1;
+                                            
+                                            <div class="cell cell-green" title="@dersSaati.Ders?.Ad" style="border-left:3px solid #10b981; @(ilkSaatMi ? "" : "background: #f8fafc; border-top: 1px dashed #bbf7d0;")">
+                                                <strong>@dersSaati.Ders?.Kod <span style="font-size:9px; color:#64748b; font-weight:normal;">(@kacinciSaat/@dersSaati.SureSaat)</span></strong><br>
+                                                <span style="opacity:0.8">Derslik: @dersSaati.Derslik?.Kod</span>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span style="color:#CBD5E1">-</span>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SAĞ: Talepler ve Duyurular -->
+    <div>
+        <div class="card" style="margin-bottom:12px;">
+            <div class="card-hd">
+                <span class="card-ttl">Taleplerim</span>
+            </div>
+            @if (!talepler.Any())
+            {
+                <p style="font-size:11px;color:#94A3B8;text-align:center;padding:16px 0">Talep bulunamadı.</p>
+            }
+            else
+            {
+                <table class="tbl">
+                    <thead>
+                        <tr>
+                            <th>DERS</th>
+                            <th>TÜR</th>
+                            <th style="text-align:right">DURUM</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var talep in talepler.Take(3))
+                        {
+                            var durumClass = talep.Durum == DersMatik.Models.TalepDurum.Onaylandı ? "s-ok" :
+                                             talep.Durum == DersMatik.Models.TalepDurum.Bekliyor ? "s-warn" : "s-full";
+                            var reddedildiMi = talep.Durum == DersMatik.Models.TalepDurum.AdminReddetti || talep.Durum == DersMatik.Models.TalepDurum.SistemReddetti;
+                            <tr>
+                                <td>
+                                    <b>@talep.Ders?.Kod</b>
+                                    @if (reddedildiMi && !string.IsNullOrWhiteSpace(talep.RedNedeni))
+                                    {
+                                        <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.18); color:#FCA5A5; font-size:10px; line-height:1.35;">
+                                            <div style="font-weight:700; color:#F87171; margin-bottom:2px;">Red nedeni</div>
+                                            <div>@talep.RedNedeni</div>
+                                        </div>
+                                    }
+                                </td>
+                                <td>@talep.Tur.ToString()</td>
+                                <td style="text-align:right">
+                                    <span class="spill @durumClass">@talep.Durum.ToString()</span>
+                                    @if (reddedildiMi && !string.IsNullOrWhiteSpace(talep.RedNedeni))
+                                    {
+                                        <div style="margin-top:6px; color:#FCA5A5; font-size:10px; text-align:right; line-height:1.35;">@talep.RedNedeni</div>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+
+        <div class="card">
+            <div class="card-hd">
+                <span class="card-ttl">Son Duyurular</span>
+            </div>
+            @if (!duyurular.Any())
+            {
+                <p style="font-size:11px;color:#94A3B8;text-align:center;padding:16px 0">Aktif duyuru bulunmamaktadır.</p>
+            }
+            else
+            {
+                foreach (var duyuru in duyurular.Take(3))
+                {
+                    var dotColor = duyuru.Oncelik == DersMatik.Models.DuyuruOncelik.Acil ? "#DC2626" : duyuru.Oncelik == DersMatik.Models.DuyuruOncelik.Önemli ? "#B45309" : "#15803D";
+                    <div class="di">
+                        <div class="ddot" style="background:@dotColor"></div>
+                        <div>
+                            <div class="dtitle">@duyuru.Baslik</div>
+                            <div style="font-size:10.5px; color:#64748B; margin-bottom:4px; line-height:1.4;">@duyuru.Icerik</div>
+                            <div class="dtime">@duyuru.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>

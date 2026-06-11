@@ -1,0 +1,154 @@
+@model DersMatik.ViewModels.DashboardViewModel
+@using DersMatik.Models
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Dashboard";
+    ViewData["PageTitle"] = "Dashboard";
+    ViewBag.AktifDonemAd = Model.AktifDonem?.Ad ?? "Aktif Dönem Yok";
+}
+
+@if (Model.CakismaUyarisi != null)
+{
+    <div class="wbanner">
+        <div class="wico">
+            <svg viewBox="0 0 14 14" fill="none"><path d="M7 1L13 12H1Z" stroke="#92400E" stroke-width="1.3" stroke-linejoin="round"/><line x1="7" y1="5.5" x2="7" y2="8.5" stroke="#92400E" stroke-width="1.2" stroke-linecap="round"/><circle cx="7" cy="10.5" r=".7" fill="#92400E"/></svg>
+        </div>
+        <div class="wtxt">
+            <strong>Çakışma Uyarısı — Otomatik Red</strong>
+            @Model.CakismaUyarisi.Ders?.Kod talebi sistem tarafından reddedildi · @Model.CakismaUyarisi.RedNedeni
+        </div>
+        <a class="wlink" href="@Url.Action("LogKayitlari", "Admin")">Log'u Gör ›</a>
+    </div>
+}
+
+<div class="sgrid">
+    <div class="sc">
+        <div class="sc-bar" style="background:#2563C4"></div>
+        <div class="sc-top">
+            <span class="sc-lbl">Toplam<br>Öğrenci</span>
+            <div class="sc-ico" style="background:#EFF6FF">
+                <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5" r="3" stroke="#2563C4" stroke-width="1.3"/><path d="M2 14c0-3.31 2.69-6 6-6s6 2.69 6 6" stroke="#2563C4" stroke-width="1.3" stroke-linecap="round"/></svg>
+            </div>
+        </div>
+        <div class="sc-num">@Model.ToplamOgrenci.ToString("N0")</div>
+        <div class="sc-foot"><b>↑ Aktif</b> bu dönem</div>
+    </div>
+    <div class="sc">
+        <div class="sc-bar" style="background:#15803D"></div>
+        <div class="sc-top">
+            <span class="sc-lbl">Aktif<br>Dersler</span>
+            <div class="sc-ico" style="background:#F0FDF4">
+                <svg viewBox="0 0 16 16" fill="none"><rect x="1.5" y="2" width="13" height="12" rx="1.5" stroke="#15803D" stroke-width="1.3"/><line x1="1.5" y1="6" x2="14.5" y2="6" stroke="#15803D" stroke-width="1"/></svg>
+            </div>
+        </div>
+        <div class="sc-num">@Model.AktifDers</div>
+        <div class="sc-foot"><b>Aktif</b> dönemde</div>
+    </div>
+    <div class="sc">
+        <div class="sc-bar" style="background:#B45309"></div>
+        <div class="sc-top">
+            <span class="sc-lbl">Öğretim<br>Elemanı</span>
+            <div class="sc-ico" style="background:#FFFBEB">
+                <svg viewBox="0 0 16 16" fill="none"><circle cx="6" cy="5" r="2.5" stroke="#B45309" stroke-width="1.3"/><path d="M1 13c0-2.49 2.01-4.5 4.5-4.5" stroke="#B45309" stroke-width="1.3" stroke-linecap="round"/><circle cx="12" cy="10.5" r="2.5" stroke="#B45309" stroke-width="1.3"/></svg>
+            </div>
+        </div>
+        <div class="sc-num">@Model.OgretimElemaniSayisi</div>
+        <div class="sc-foot"><b class="w">@Model.BekleyenTalepSayisi talep</b> bekliyor</div>
+    </div>
+    <div class="sc">
+        <div class="sc-bar" style="background:#DC2626"></div>
+        <div class="sc-top">
+            <span class="sc-lbl">Derslik<br>Doluluk</span>
+            <div class="sc-ico" style="background:#FFF5F5">
+                <svg viewBox="0 0 16 16" fill="none"><rect x="1" y="9" width="3" height="5" rx=".8" fill="#DC2626"/><rect x="5" y="6" width="3" height="8" rx=".8" fill="#DC2626"/><rect x="9" y="4" width="3" height="10" rx=".8" fill="#DC2626"/><rect x="13" y="2" width="3" height="12" rx=".8" fill="#DC2626" opacity=".3"/></svg>
+            </div>
+        </div>
+        <div class="sc-num">%@Model.DerslikDolulukYuzdesi</div>
+        <div class="sc-foot"><b class="d">@Model.DoluDerslikSayisi dolu</b> derslik</div>
+    </div>
+</div>
+
+<div class="g2">
+    <div class="card">
+        <div class="card-hd">
+            <span class="card-ttl">Bekleyen Talepler <span class="ctag ctag-amber">@Model.BekleyenTalepSayisi yeni</span></span>
+            <a class="card-act" href="@Url.Action("Talepler", "Admin")">Tümünü gör ›</a>
+        </div>
+        @foreach (var talep in Model.BekleyenTalepler)
+        {
+            var initials = string.Join("", talep.Kullanici?.AdSoyad?.Split(' ').Where(w => w.Length > 0).Take(2).Select(w => w[0].ToString().ToUpper()) ?? new[] { "?" });
+            var elapsed = DateTime.Now - talep.OlusturmaTarihi;
+            var elapsedStr = elapsed.TotalMinutes < 60 ? $"{(int)elapsed.TotalMinutes} dk önce" : $"{(int)elapsed.TotalHours} saat önce";
+            <div class="ti">
+                <div class="tav" style="background:#EFF6FF;color:#1E40AF">@initials</div>
+                <div class="tinfo">
+                    <div class="tname">@talep.Kullanici?.AdSoyad</div>
+                    <div class="tdesc">@talep.Ders?.Kod · @talep.Aciklama</div>
+                </div>
+                <div>
+                    <div class="ttime">@elapsedStr</div>
+                    <div class="tbtns">
+                        <form method="post" action="@Url.Action("TalepOnayla", "Admin")" style="display:inline">
+                            <input type="hidden" name="id" value="@talep.Id" />
+                            <button type="submit" class="bok">Onayla</button>
+                        </form>
+                        <form method="post" action="@Url.Action("TalepReddet", "Admin")" style="display:inline">
+                            <input type="hidden" name="id" value="@talep.Id" />
+                            <input type="hidden" name="redNedeni" value="Admin tarafından reddedildi" />
+                            <button type="submit" class="bred">Red</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+        @if (!Model.BekleyenTalepler.Any())
+        {
+            <p style="font-size:11px;color:#94A3B8;text-align:center;padding:16px 0">Bekleyen talep yok.</p>
+        }
+    </div>
+    <div>
+        <div class="card" style="margin-bottom:12px">
+            <div class="card-hd">
+                <span class="card-ttl">Son Duyurular</span>
+                <a class="card-act" href="@Url.Action("Duyurular", "Admin")">+ Yeni</a>
+            </div>
+            @foreach (var duyuru in Model.SonDuyurular)
+            {
+                var dotColor = duyuru.Oncelik == DuyuruOncelik.Acil ? "#DC2626" : duyuru.Oncelik == DuyuruOncelik.Önemli ? "#B45309" : "#15803D";
+                var elapsed2 = DateTime.Now - duyuru.OlusturmaTarihi;
+                var elapsedStr2 = elapsed2.TotalDays < 1 ? "Bugün" : elapsed2.TotalDays < 2 ? "Dün" : $"{(int)elapsed2.TotalDays} gün önce";
+                var pillClass = duyuru.HedefKitle == DuyuruHedef.Herkes ? "pill-b" : duyuru.HedefKitle == DuyuruHedef.SadeceOgretmenler ? "pill-a" : "pill-g";
+                var hedefAd = duyuru.HedefKitle == DuyuruHedef.Herkes ? "Herkes" : duyuru.HedefKitle == DuyuruHedef.SadeceOgretmenler ? "Öğretmenler" : "Öğrenciler";
+                <div class="di">
+                    <div class="ddot" style="background:@dotColor"></div>
+                    <div>
+                        <div class="dtitle">@duyuru.Baslik</div>
+                        <div style="display:flex;gap:6px;margin-top:2px">
+                            <span class="dtime">@elapsedStr2</span>
+                            <span class="pill @pillClass">@hedefAd</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="card">
+            <div class="card-hd"><span class="card-ttl">Bölüm Doluluk</span></div>
+            @{
+                var bolumler = Model.BolumDoluluklari.Take(5).ToList();
+                var maxOgrenci = bolumler.Any() ? bolumler.Max(b => b.Kullanicilar.Count(k => k.Rol == DersMatik.Models.KullaniciRol.Öğrenci)) : 1;
+                if (maxOgrenci == 0) maxOgrenci = 1;
+            }
+            @foreach (var bolum in bolumler)
+            {
+                var ogrenciSayisi = bolum.Kullanicilar.Count(k => k.Rol == DersMatik.Models.KullaniciRol.Öğrenci);
+                var yuzde = (int)Math.Round((double)ogrenciSayisi / maxOgrenci * 100);
+                var barColor = yuzde > 85 ? "#2563C4" : yuzde > 60 ? "#4A90D9" : "#94A3B8";
+                <div class="pr">
+                    <span class="prlbl">@(bolum.Ad.Length > 14 ? bolum.Ad.Substring(0, 14) + "…" : bolum.Ad)</span>
+                    <div class="prbg"><div class="prbar" style="width:@yuzde%;background:@barColor"></div></div>
+                    <span class="prval">%@yuzde</span>
+                </div>
+            }
+        </div>
+    </div>
+</div>
